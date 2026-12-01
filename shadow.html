@@ -98,7 +98,7 @@
 
 <script>
   const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
-  const ORDER = ["prob70","edge8","pm50","whisker78","window","doge"];
+  const ORDER = ["prob70","edge8","pm50","whisker78","window","doge","guardkalshi"];
   const FALLBACK = {
     prob70:{label:"Model 70%",description:"Model probability bar 70% instead of 75%"},
     edge8:{label:"Edge 8",description:"Edge bar 8 points instead of 12"},
@@ -106,6 +106,7 @@
     whisker78:{label:"Whisker 78",description:"Whisker headline bar 78% instead of 85%"},
     window:{label:"Wide window",description:"Entry window 2.5 to 14.0 minutes left instead of 3.5 to 13.5"},
     doge:{label:"DOGE only",description:"All live gates unchanged, coin DOGE only"},
+    guardkalshi:{label:"Guard on Kalshi",description:"Chop guard graded on Kalshi instead of the Phantom estimate, with its own pause. Added Dec 1, 2026"},
     real:{label:"Real algo (current)",description:"Unchanged live rules, same period"}
   };
   function esc(s){return String(s==null?"":s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
