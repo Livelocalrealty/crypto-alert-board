@@ -118,6 +118,7 @@
   .whisker{margin-top:12px;padding:11px 12px;border-radius:12px;background:var(--amber-dim);border:1px solid var(--amber);font-size:13.5px;line-height:1.55;color:var(--text)}
   .whisker b{color:var(--amber)}
   .badge-demo{font-family:"JetBrains Mono",monospace;font-size:10px;letter-spacing:.12em;font-weight:800;padding:5px 7px;border-radius:999px;background:var(--amber);color:#111;vertical-align:middle}
+  .badge-live{font-family:"JetBrains Mono",monospace;font-size:10px;letter-spacing:.12em;font-weight:800;padding:5px 7px;border-radius:999px;background:#2fbf71;color:#0b1410;vertical-align:middle}
   .feed{display:grid;gap:8px}
   .feed-row{display:flex;align-items:center;gap:12px;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:11px 13px;flex-wrap:wrap}
   .feed-time{font-family:"JetBrains Mono",monospace;font-size:11px;color:var(--muted2);width:86px;flex:none}
@@ -163,6 +164,10 @@
 
   <div id="live-zone"></div>
 
+  <div class="section-label"><h3>Live trader <span class="badge-live">REAL MONEY</span></h3><span id="live-count"></span></div>
+  <div id="live-strip"></div>
+  <div class="result-grid" id="live-trades"></div>
+
   <div class="section-label"><h3>Results</h3><span id="results-count"></span></div>
   <div class="result-grid" id="results"></div>
 
@@ -199,6 +204,8 @@
     .on("postgres_changes", {event:"*", schema:"public", table:"board_state"}, () => loadAll())
     .on("postgres_changes", {event:"*", schema:"public", table:"demo_state"}, () => loadAll())
     .on("postgres_changes", {event:"*", schema:"public", table:"demo_executions"}, () => loadAll())
+    .on("postgres_changes", {event:"*", schema:"public", table:"live_state"}, () => loadAll())
+    .on("postgres_changes", {event:"*", schema:"public", table:"live_executions"}, () => loadAll())
     .subscribe(status => {
       document.getElementById("feed-status").textContent =
         "Live feed · " + (status === "SUBSCRIBED" ? "connected · updates within seconds" : status.toLowerCase());
@@ -276,16 +283,20 @@
   window.addEventListener("online", loadAll);
 
   async function loadAll(){
-    const [stateRes, alertsRes, demoStateRes, demoExecRes] = await Promise.all([
+    const [stateRes, alertsRes, demoStateRes, demoExecRes, liveStateRes, liveExecRes] = await Promise.all([
       sb.from("board_state").select("*").eq("id", 1).single(),
       sb.from("alerts").select("*").order("fired_at", {ascending:false}).limit(60),
       sb.from("demo_state").select("*").eq("id", 1).single(),
-      sb.from("demo_executions").select("*").order("fired_at_utc", {ascending:false}).limit(30)
+      sb.from("demo_executions").select("*").order("fired_at_utc", {ascending:false}).limit(30),
+      sb.from("live_state").select("*").eq("id", 1).single(),
+      sb.from("live_executions").select("*").order("fired_at_utc", {ascending:false}).limit(30)
     ]);
     if (stateRes.data) { window._pause = stateRes.data; renderRecord(stateRes.data); renderTrading(stateRes.data); loadEras(stateRes.data); }
     if (alertsRes.data) renderAlerts(alertsRes.data);
     try { renderDemo(demoStateRes.data || null, demoExecRes.data || []); }
     catch(e) { /* the demo section must never break the board */ }
+    try { renderLive(liveStateRes.data || null, liveExecRes.data || []); }
+    catch(e) { /* the live section must never break the board */ }
     firstRender = false;
   }
 
@@ -379,6 +390,43 @@
       ' · avg delay <b>' + fmtDelay(s.avg_delay_s) + '</b></div>';
     list.innerHTML = rows.length ? rows.map(demoCard).join("") :
       '<div class="result-card"><div class="result-main"><p>No demo trades yet, watching.</p></div></div>';
+  }
+
+  // ---- Live trader (Kalshi real-money auto-executor) ----
+  // Mirrors the demo section exactly, fed by live_state (id=1) and
+  // live_executions, which the same ledger sync writes from the
+  // executions recorded in the production environment. Before the
+  // go-live flip there are no live trades, so the section renders
+  // its empty state and lights up on its own when the first live
+  // execution lands. Trade cards reuse demoCard: the row shape is
+  // identical, only the account is real.
+  function renderLive(s, rows){
+    const strip = document.getElementById("live-strip");
+    const list = document.getElementById("live-trades");
+    const count = document.getElementById("live-count");
+    if (!strip || !list) return;
+    rows = Array.isArray(rows) ? rows : [];
+    const taken = s ? Number(s.trades_taken || 0) : 0;
+    if (count) count.textContent = taken ? taken + (taken === 1 ? " trade" : " trades") : "";
+    if (!s){
+      strip.innerHTML = "";
+      list.innerHTML = '<div class="result-card"><div class="result-main"><p>No live trades yet, watching.</p></div></div>';
+      return;
+    }
+    const pnl = Number(s.live_pnl_dollars || 0);
+    strip.innerHTML =
+      '<div class="demo-strip">' +
+      '<div class="metric"><label>Live account</label><b>' + fmtMoney(s.balance_dollars) + '</b><small>Kalshi live balance</small></div>' +
+      '<div class="metric"><label>Trades taken</label><b>' + taken + '</b><small>Alerts the live trader bought</small></div>' +
+      '<div class="metric"><label>Live P&amp;L</label><b class="' + (pnl > 0 ? "pnl-pos" : (pnl < 0 ? "pnl-neg" : "")) + '">' + fmtSignedMoney(s.live_pnl_dollars) + '</b><small>Settled alert trades only</small></div>' +
+      '<div class="metric"><label>Live record</label><b>' + (s.live_wins || 0) + '-' + (s.live_losses || 0) + '</b><small>' + winRate(s.live_wins, s.live_losses) + ' on settled alert trades</small></div>' +
+      '</div>' +
+      '<div class="demo-score">On traded alerts: <b>stated ' + (s.stated_wins || 0) + '-' + (s.stated_losses || 0) + ' (' + winRate(s.stated_wins, s.stated_losses) + ')</b>' +
+      ' · <b>live ' + (s.live_wins || 0) + '-' + (s.live_losses || 0) + ' (' + winRate(s.live_wins, s.live_losses) + ')</b>' +
+      ' · avg fill <b>' + fmtDiffCents(s.avg_fill_diff_cents) + '</b> vs alert cost' +
+      ' · avg delay <b>' + fmtDelay(s.avg_delay_s) + '</b></div>';
+    list.innerHTML = rows.length ? rows.map(demoCard).join("") :
+      '<div class="result-card"><div class="result-main"><p>No live trades yet, watching.</p></div></div>';
   }
 
   // Algo eras: each algo update closes the current era and opens a new
