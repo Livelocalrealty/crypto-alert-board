@@ -98,9 +98,10 @@
 
 <script>
   const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
-  const ORDER = ["optimized","prob70","edge8","pm50","whisker78","window","doge","guardkalshi"];
+  const ORDER = ["optimized","optimized2","prob70","edge8","pm50","whisker78","window","doge","guardkalshi"];
   const FALLBACK = {
     optimized:{label:"Optimized",description:"Model bar 70% and Polymarket floor 50% combined, every other gate at live values. Added Dec 3, 2026"},
+    optimized2:{label:"Optimized 2",description:"Model bar 80% plus chop guard graded on Kalshi instead of the Phantom estimate, with its own pause. Every other gate at live values. Added Dec 3, 2026"},
     prob70:{label:"Model 70%",description:"Model probability bar 70% instead of 75%"},
     edge8:{label:"Edge 8",description:"Edge bar 8 points instead of 12"},
     pm50:{label:"Polymarket 50",description:"Polymarket floor 50% instead of 55%"},
