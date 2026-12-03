@@ -85,8 +85,8 @@
   <div class="section-label"><h3>Scoreboard</h3><span id="updated"></span></div>
   <div style="overflow-x:auto">
   <table class="sumtable">
-    <thead><tr><th>Model</th><th>The one change</th><th>Trades</th><th>Record</th><th>Win rate</th><th>Avg cost</th></tr></thead>
-    <tbody id="sumBody"><tr><td colspan="6" class="chg">Loading...</td></tr></tbody>
+    <thead><tr><th>Model</th><th>The one change</th><th>Trades</th><th>Record</th><th>Win rate</th><th>Avg cost</th><th>Total P&amp;L</th><th>Today P&amp;L</th></tr></thead>
+    <tbody id="sumBody"><tr><td colspan="8" class="chg">Loading...</td></tr></tbody>
   </table>
   </div>
 
@@ -98,8 +98,9 @@
 
 <script>
   const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
-  const ORDER = ["prob70","edge8","pm50","whisker78","window","doge","guardkalshi"];
+  const ORDER = ["optimized","prob70","edge8","pm50","whisker78","window","doge","guardkalshi"];
   const FALLBACK = {
+    optimized:{label:"Optimized",description:"Model bar 70% and Polymarket floor 50% combined, every other gate at live values. Added Dec 3, 2026"},
     prob70:{label:"Model 70%",description:"Model probability bar 70% instead of 75%"},
     edge8:{label:"Edge 8",description:"Edge bar 8 points instead of 12"},
     pm50:{label:"Polymarket 50",description:"Polymarket floor 50% instead of 55%"},
@@ -117,6 +118,7 @@
   }
   function pct(v){ return v==null ? "n/a" : (Math.round(v*10)/10) + "%"; }
   function cents(v){ return v==null ? "n/a" : Math.round(v) + "c"; }
+  function money(v){ if(v==null) return "-"; const n = Number(v); return (n<0 ? "-$" : "+$") + Math.abs(n).toFixed(2); }
 
   async function load(){
     const [st, en] = await Promise.all([
@@ -140,7 +142,9 @@
         <td class="num">${trades}</td>
         <td class="num">${w}-${l}</td>
         <td class="num">${pct(r.win_rate_pct)}</td>
-        <td class="num">${cents(r.avg_cost_cents)}</td></tr>`;
+        <td class="num">${cents(r.avg_cost_cents)}</td>
+        <td class="num">${money(r.pnl_total_dollars)}</td>
+        <td class="num">${money(r.pnl_today_dollars)}</td></tr>`;
     }).join("");
     document.getElementById("sumBody").innerHTML = rows;
     document.getElementById("updated").textContent =
@@ -164,7 +168,7 @@
       return `<div class="card">
         <h4>${esc(r.label || fb.label)}</h4>
         <p class="sub">${esc(r.description || fb.description)}</p>
-        <div class="rec">Record <b>${r.wins||0}-${r.losses||0}</b> · win rate <b>${pct(r.win_rate_pct)}</b> · avg cost <b>${cents(r.avg_cost_cents)}</b></div>
+        <div class="rec">Record <b>${r.wins||0}-${r.losses||0}</b> · win rate <b>${pct(r.win_rate_pct)}</b> · avg cost <b>${cents(r.avg_cost_cents)}</b><br>Total P&amp;L <b>${money(r.pnl_total_dollars)}</b> · today <b>${money(r.pnl_today_dollars)}</b></div>
         ${list}
       </div>`;
     }).join("");
