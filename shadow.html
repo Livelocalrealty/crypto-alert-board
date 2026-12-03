@@ -85,8 +85,8 @@
   <div class="section-label"><h3>Scoreboard</h3><span id="updated"></span></div>
   <div style="overflow-x:auto">
   <table class="sumtable">
-    <thead><tr><th>Model</th><th>The one change</th><th>Trades</th><th>Record</th><th>Win rate</th><th>Avg cost</th><th>Total P&amp;L</th><th>Today P&amp;L</th></tr></thead>
-    <tbody id="sumBody"><tr><td colspan="8" class="chg">Loading...</td></tr></tbody>
+    <thead><tr><th>Model</th><th>The one change</th><th>Trades</th><th>Record</th><th>Win rate</th><th>Avg cost</th><th>Total P&amp;L</th><th>Today P&amp;L</th><th>Expected/day</th></tr></thead>
+    <tbody id="sumBody"><tr><td colspan="9" class="chg">Loading...</td></tr></tbody>
   </table>
   </div>
 
@@ -98,10 +98,11 @@
 
 <script>
   const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
-  const ORDER = ["optimized","optimized2","prob70","edge8","pm50","whisker78","window","doge","guardkalshi"];
+  const ORDER = ["optimized","optimized2","optimized3","prob70","edge8","pm50","whisker78","window","doge","guardkalshi"];
   const FALLBACK = {
     optimized:{label:"Optimized",description:"Model bar 70% and Polymarket floor 50% combined, every other gate at live values. Added Dec 3, 2026"},
     optimized2:{label:"Optimized 2",description:"Model bar 80% plus chop guard graded on Kalshi instead of the Phantom estimate, with its own pause. Every other gate at live values. Added Dec 3, 2026"},
+    optimized3:{label:"Unlimited",description:"No-limits test: loosened gates (model 70%, Polymarket 50%) plus a triple profit target on recovery bets. Shadow only. Added Dec 3, 2026"},
     prob70:{label:"Model 70%",description:"Model probability bar 70% instead of 75%"},
     edge8:{label:"Edge 8",description:"Edge bar 8 points instead of 12"},
     pm50:{label:"Polymarket 50",description:"Polymarket floor 50% instead of 55%"},
@@ -111,6 +112,9 @@
     guardkalshi:{label:"Guard on Kalshi",description:"Chop guard graded on Kalshi instead of the Phantom estimate, with its own pause. Added Dec 1, 2026"},
     real:{label:"Real algo (current)",description:"Unchanged live rules, same period"}
   };
+  // Muse's expected P&L per day for the Dec 3, 2026 builds, posted Dec 3, 2026
+  // and deliberately never updated, so the forecast can be graded against reality.
+  const ESTIMATES = {optimized:18, optimized2:10, optimized3:50};
   function esc(s){return String(s==null?"":s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
   function ctTime(iso){
     if(!iso) return "";
@@ -145,7 +149,8 @@
         <td class="num">${pct(r.win_rate_pct)}</td>
         <td class="num">${cents(r.avg_cost_cents)}</td>
         <td class="num">${money(r.pnl_total_dollars)}</td>
-        <td class="num">${money(r.pnl_today_dollars)}</td></tr>`;
+        <td class="num">${money(r.pnl_today_dollars)}</td>
+        <td class="num">${ESTIMATES[k]!=null ? "~$"+ESTIMATES[k]+"/day" : "-"}</td></tr>`;
     }).join("");
     document.getElementById("sumBody").innerHTML = rows;
     document.getElementById("updated").textContent =
@@ -169,7 +174,7 @@
       return `<div class="card">
         <h4>${esc(r.label || fb.label)}</h4>
         <p class="sub">${esc(r.description || fb.description)}</p>
-        <div class="rec">Record <b>${r.wins||0}-${r.losses||0}</b> · win rate <b>${pct(r.win_rate_pct)}</b> · avg cost <b>${cents(r.avg_cost_cents)}</b><br>Total P&amp;L <b>${money(r.pnl_total_dollars)}</b> · today <b>${money(r.pnl_today_dollars)}</b></div>
+        <div class="rec">Record <b>${r.wins||0}-${r.losses||0}</b> · win rate <b>${pct(r.win_rate_pct)}</b> · avg cost <b>${cents(r.avg_cost_cents)}</b><br>Total P&amp;L <b>${money(r.pnl_total_dollars)}</b> · today <b>${money(r.pnl_today_dollars)}</b>${ESTIMATES[k]!=null ? `<br>Expected <b>~$${ESTIMATES[k]}/day</b> (posted Dec 3, 2026, never revised)` : ""}</div>
         ${list}
       </div>`;
     }).join("");
