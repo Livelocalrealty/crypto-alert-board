@@ -110,6 +110,9 @@
     window:{label:"Wide window",description:"Entry window 2.5 to 14.0 minutes left instead of 3.5 to 13.5"},
     doge:{label:"DOGE only",description:"All live gates unchanged, coin DOGE only"},
     guardkalshi:{label:"Guard on Kalshi",description:"Chop guard graded on Kalshi instead of the Phantom estimate, with its own pause. Added Dec 1, 2026"},
+    secondlook_dip5:{label:"Second look: dip 5c",description:"Waits up to 60 seconds after the alert and enters at the first ask 5c or more under the alert ask; if no dip comes, enters at the 60 second ask. Added Dec 4, 2026"},
+    secondlook_dip5g:{label:"Second look: dip 5c, gated",description:"Enters only when a 5c dip arrives within 60 seconds AND a fresh model check at that moment still passes every live gate; otherwise skips. Added Dec 4, 2026"},
+    secondlook_low60:{label:"Second look: best in 60s",description:"Hindsight bound: entered at the lowest ask seen in the 60 seconds after the alert. Not a tradeable rule. Added Dec 4, 2026"},
     real:{label:"Real algo (current)",description:"Unchanged live rules, same period"}
   };
   // Muse's expected P&L per day for the Dec 3, 2026 builds, posted Dec 3, 2026
