@@ -438,7 +438,10 @@
   // When the algo changes again, add the new era at the TOP of this
   // list (and in eras.json) and the split follows automatically.
   const ERAS = [
-    { label: "Nov 26 update", dates: "Nov 26, 2026 to now", current: true,
+    { label: "Dec 7 update", dates: "Dec 7, 2026 to now", current: true,
+      from_fired_at: "2026-12-07T13:05:00Z",
+      note: "Edge floor loosened from 12 to 8 points (Edge 8). Roster and all other gates unchanged. The setup before this change is referred to as Original." },
+    { label: "Nov 26 update", dates: "Nov 26 to Dec 7, 2026", current: false,
       from_fired_at: "2026-11-26T12:30:00Z",
       note: "DOGE added to the roster. The algo now watches BTC, ETH, SOL, XRP, HYPE and DOGE. Gates and sizing unchanged." },
     { label: "Oct 21 update", dates: "Oct 21 to Nov 26, 2026", current: false,
