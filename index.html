@@ -69,10 +69,9 @@
   .result-main p{margin:3px 0 0;color:var(--muted);font-size:13px;line-height:1.5}
   .result-side{font-family:"JetBrains Mono",monospace;font-size:11px;color:var(--muted2);text-align:right;line-height:1.6}
   .era-card .result-main{flex-basis:100%}
-  .era-divider{border:1px dashed #c9a227;background:rgba(201,162,39,.09);border-radius:16px;padding:12px 16px;text-align:center}
-  .era-div-title{font-family:"JetBrains Mono",monospace;font-weight:800;font-size:14px;letter-spacing:.04em;color:#e8c766;text-transform:uppercase}
-  .era-div-when{font-family:"JetBrains Mono",monospace;font-size:12px;color:var(--text);margin-top:3px}
-  .era-div-note{font-size:12.5px;color:var(--muted);line-height:1.5;margin-top:4px}
+  .era-divider{display:flex;align-items:center;gap:10px;padding:0 6px}
+  .era-divider::before,.era-divider::after{content:"";flex:1;border-top:1px solid var(--line)}
+  .era-div-title{font-family:"JetBrains Mono",monospace;font-size:11px;color:var(--muted);letter-spacing:.03em;white-space:nowrap}
   .waiting{margin-top:10px;background:var(--panel);border:1px dashed #33404e;border-radius:16px;padding:16px 18px;display:flex;gap:14px;align-items:center}
   @media (prefers-color-scheme: light){ .waiting{border-color:#cbd3cc} }
   .radar{flex:none;width:44px;height:44px;border-radius:999px;border:1px solid var(--line);display:grid;place-items:center;position:relative;background:var(--panel2);font-size:20px}
@@ -477,11 +476,9 @@
   }
   function eraDivider(e){
     const start = new Date(new Date(e.from_fired_at).getTime() + 15 * 60000);
-    const when = start.toLocaleString("en-US",{timeZone:"America/Chicago", weekday:"short", month:"short", day:"numeric", year:"numeric", hour:"numeric", minute:"2-digit"}) + " CT";
+    const when = start.toLocaleString("en-US",{timeZone:"America/Chicago", weekday:"short", month:"short", day:"numeric", hour:"numeric", minute:"2-digit"}) + " CT";
     return '<div class="era-divider">' +
-      '<div class="era-div-title">Algo switch · ' + esc(e.label) + '</div>' +
-      '<div class="era-div-when">' + esc(when) + '</div>' +
-      (e.note ? '<div class="era-div-note">' + esc(e.note) + '</div>' : "") +
+      '<div class="era-div-title">algo switch · ' + esc(e.label) + ' · ' + esc(when) + '</div>' +
       '</div>';
   }
   function withEraDividers(rows, cardFn, firedOf){
