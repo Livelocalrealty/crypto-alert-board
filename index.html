@@ -69,6 +69,10 @@
   .result-main p{margin:3px 0 0;color:var(--muted);font-size:13px;line-height:1.5}
   .result-side{font-family:"JetBrains Mono",monospace;font-size:11px;color:var(--muted2);text-align:right;line-height:1.6}
   .era-card .result-main{flex-basis:100%}
+  .era-divider{border:1px dashed #c9a227;background:rgba(201,162,39,.09);border-radius:16px;padding:12px 16px;text-align:center}
+  .era-div-title{font-family:"JetBrains Mono",monospace;font-weight:800;font-size:14px;letter-spacing:.04em;color:#e8c766;text-transform:uppercase}
+  .era-div-when{font-family:"JetBrains Mono",monospace;font-size:12px;color:var(--text);margin-top:3px}
+  .era-div-note{font-size:12.5px;color:var(--muted);line-height:1.5;margin-top:4px}
   .waiting{margin-top:10px;background:var(--panel);border:1px dashed #33404e;border-radius:16px;padding:16px 18px;display:flex;gap:14px;align-items:center}
   @media (prefers-color-scheme: light){ .waiting{border-color:#cbd3cc} }
   .radar{flex:none;width:44px;height:44px;border-radius:999px;border:1px solid var(--line);display:grid;place-items:center;position:relative;background:var(--panel2);font-size:20px}
@@ -388,7 +392,7 @@
       ' · <b>demo ' + (s.demo_wins || 0) + '-' + (s.demo_losses || 0) + ' (' + winRate(s.demo_wins, s.demo_losses) + ')</b>' +
       ' · avg fill <b>' + fmtDiffCents(s.avg_fill_diff_cents) + '</b> vs alert cost' +
       ' · avg delay <b>' + fmtDelay(s.avg_delay_s) + '</b></div>';
-    list.innerHTML = rows.length ? rows.map(demoCard).join("") :
+    list.innerHTML = rows.length ? withEraDividers(rows, demoCard, function(r){ return r.fired_at_utc; }) :
       '<div class="result-card"><div class="result-main"><p>No demo trades yet, watching.</p></div></div>';
   }
 
@@ -425,7 +429,7 @@
       ' · <b>live ' + (s.live_wins || 0) + '-' + (s.live_losses || 0) + ' (' + winRate(s.live_wins, s.live_losses) + ')</b>' +
       ' · avg fill <b>' + fmtDiffCents(s.avg_fill_diff_cents) + '</b> vs alert cost' +
       ' · avg delay <b>' + fmtDelay(s.avg_delay_s) + '</b></div>';
-    list.innerHTML = rows.length ? rows.map(demoCard).join("") :
+    list.innerHTML = rows.length ? withEraDividers(rows, demoCard, function(r){ return r.fired_at_utc; }) :
       '<div class="result-card"><div class="result-main"><p>No live trades yet, watching.</p></div></div>';
   }
 
@@ -451,6 +455,48 @@
       from_fired_at: null,
       note: "The rule set as launched on Oct 12." }
   ];
+
+  // In-stream era dividers (Thomas, Dec 7, 2026): wherever a card
+  // stream (results, live trades, demo trades) crosses an era
+  // boundary, a banner sits right at that point in the stream naming
+  // the algo we switched to, with the day and time of the switch.
+  // Rows arrive newest first; the divider for a boundary is labeled
+  // with the NEWER era (the one the stream is leaving as you scroll
+  // down) and timestamped at that era's start (its from_fired_at
+  // plus the 15 minute block).
+  function eraIndexFor(firedIso){
+    if (!firedIso) return -1;
+    const t = new Date(firedIso).getTime();
+    if (isNaN(t)) return -1;
+    for (let i = 0; i < ERAS.length; i++){
+      const e = ERAS[i];
+      if (!e.from_fired_at) return i;
+      if (t >= new Date(e.from_fired_at).getTime()) return i;
+    }
+    return ERAS.length - 1;
+  }
+  function eraDivider(e){
+    const start = new Date(new Date(e.from_fired_at).getTime() + 15 * 60000);
+    const when = start.toLocaleString("en-US",{timeZone:"America/Chicago", weekday:"short", month:"short", day:"numeric", year:"numeric", hour:"numeric", minute:"2-digit"}) + " CT";
+    return '<div class="era-divider">' +
+      '<div class="era-div-title">Algo switch · ' + esc(e.label) + '</div>' +
+      '<div class="era-div-when">' + esc(when) + '</div>' +
+      (e.note ? '<div class="era-div-note">' + esc(e.note) + '</div>' : "") +
+      '</div>';
+  }
+  function withEraDividers(rows, cardFn, firedOf){
+    let lastEra = null;
+    let out = "";
+    rows.forEach(function(r){
+      const ei = eraIndexFor(firedOf(r));
+      if (lastEra !== null && ei !== -1 && ei !== lastEra && ERAS[lastEra] && ERAS[lastEra].from_fired_at){
+        out += eraDivider(ERAS[lastEra]);
+      }
+      if (ei !== -1) lastEra = ei;
+      out += cardFn(r);
+    });
+    return out;
+  }
 
   async function countGrade(field, val, fromFiredAt){
     let q = sb.from("alerts").select("alert_key", {count: "exact", head: true})
@@ -730,7 +776,7 @@
     document.getElementById("results-count").textContent =
       settled.length ? settled.length + " most recent" : "";
     document.getElementById("results").innerHTML =
-      settled.length ? settled.map(resultCard).join("") :
+      settled.length ? withEraDividers(settled, resultCard, function(a){ return a.fired_at; }) :
       '<div class="result-card"><div class="result-main"><p>No settled results yet.</p></div></div>';
     if (freshAlert) chime();
   }
