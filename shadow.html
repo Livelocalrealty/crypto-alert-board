@@ -98,14 +98,15 @@
 
 <script>
   const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
-  const ORDER = ["optimized","optimized2","optimized3","prob70","edge8","pm50","whisker78","window","doge","guardkalshi","secondlook_dip5","secondlook_dip5g","secondlook_low60"];
+  const ORDER = ["original","optimized","optimized2","optimized3","prob70","edge8","pm50","whisker78","window","doge","guardkalshi","secondlook_dip5","secondlook_dip5g","secondlook_low60"];
   const FALLBACK = {
     optimized:{label:"Optimized",description:"Model bar 70% and Polymarket floor 50% combined, every other gate at live values. Added Dec 3, 2026"},
     optimized2:{label:"Optimized 2",description:"Model bar 80% plus chop guard graded on Kalshi instead of the Phantom estimate, with its own pause. Every other gate at live values. Added Dec 3, 2026"},
     optimized3:{label:"Unlimited",description:"No-limits test: loosened gates (model 70%, Polymarket 50%) plus a triple profit target on recovery bets. Shadow only. Added Dec 3, 2026"},
     prob70:{label:"Model 70%",description:"Model probability bar 70% instead of 75%"},
-    edge8:{label:"Edge 8",description:"Edge bar 8 points instead of 12"},
-    pm50:{label:"Polymarket 50",description:"Polymarket floor 50% instead of 55%"},
+    original:{label:"Original",description:"The setup as it ran until the Dec 7, 2026 Edge 8 switch: edge floor 12, every other gate as snapshotted. Kept running on paper as the baseline."},
+    edge8:{label:"Edge 8",description:"Edge bar 8 points instead of 12. Became the live rule Dec 7, 2026"},
+    pm50:{label:"Polymarket 50",description:"Polymarket floor 50% instead of 55%, on the Original gates (edge floor stays 12)"},
     whisker78:{label:"Whisker 78",description:"Whisker headline bar 78% instead of 85%"},
     window:{label:"Wide window",description:"Entry window 2.5 to 14.0 minutes left instead of 3.5 to 13.5"},
     doge:{label:"DOGE only",description:"All live gates unchanged, coin DOGE only"},
