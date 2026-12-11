@@ -416,12 +416,19 @@
       list.innerHTML = '<div class="result-card"><div class="result-main"><p>No live trades yet, watching.</p></div></div>';
       return;
     }
-    const pnl = Number(s.live_pnl_dollars || 0);
+    // Actual balance gain, not gross payout minus stake (Thomas,
+    // Dec 10, 2026): net of Kalshi fees, open stakes added back so
+    // an open trade does not dip it. Running fees sit quietly under
+    // the number in the card's own small gray line.
+    const pnl = Number(s.live_net_gain_dollars || 0);
+    const feesLine = (s.live_fees_dollars === null || s.live_fees_dollars === undefined)
+      ? "After Kalshi fees"
+      : "Kalshi fees " + fmtMoney(s.live_fees_dollars) + " total";
     strip.innerHTML =
       '<div class="demo-strip">' +
       '<div class="metric"><label>Live account</label><b>' + fmtMoney(s.balance_dollars) + '</b><small>Kalshi live balance</small></div>' +
       '<div class="metric"><label>Trades taken</label><b>' + taken + '</b><small>Alerts the live trader bought</small></div>' +
-      '<div class="metric"><label>Live P&amp;L</label><b class="' + (pnl > 0 ? "pnl-pos" : (pnl < 0 ? "pnl-neg" : "")) + '">' + fmtSignedMoney(s.live_pnl_dollars) + '</b><small>Settled alert trades only</small></div>' +
+      '<div class="metric"><label>Actual gain</label><b class="' + (pnl > 0 ? "pnl-pos" : (pnl < 0 ? "pnl-neg" : "")) + '">' + fmtSignedMoney(s.live_net_gain_dollars) + '</b><small>' + feesLine + '</small></div>' +
       '<div class="metric"><label>Live record</label><b>' + (s.live_wins || 0) + '-' + (s.live_losses || 0) + '</b><small>' + winRate(s.live_wins, s.live_losses) + ' on settled alert trades</small></div>' +
       '</div>' +
       '<div class="demo-score">On traded alerts: <b>stated ' + (s.stated_wins || 0) + '-' + (s.stated_losses || 0) + ' (' + winRate(s.stated_wins, s.stated_losses) + ')</b>' +
