@@ -69,6 +69,8 @@
   .empty{color:var(--muted2);font-size:13px;padding:10px 0 2px}
   .foot{margin-top:22px;color:var(--muted2);font-size:12px;line-height:1.6}
   .foot a{color:var(--muted)}
+  .yellow-name{color:#ffd60a}
+  @media (prefers-color-scheme: light){.yellow-name{color:#9a7600}}
 </style>
 </head>
 <body>
@@ -148,7 +150,7 @@
       const desc = r.description || fb.description;
       const trades = r.trades||0, w = r.wins||0, l = r.losses||0;
       return `<tr class="${k==="real"?"real":""}">
-        <td><b>${esc(label)}</b></td>
+        <td><b class="${(k==="live_current"||k==="thermostat")?"yellow-name":""}">${esc(label)}</b></td>
         <td class="chg">${esc(desc)}</td>
         <td class="num">${trades}</td>
         <td class="num">${w}-${l}</td>
@@ -178,7 +180,7 @@
         </div>`;
       }).join("") : `<div class="empty">No shadow trades yet</div>`;
       return `<div class="card">
-        <h4>${esc(r.label || fb.label)}</h4>
+        <h4 class="${(k==="live_current"||k==="thermostat")?"yellow-name":""}">${esc(r.label || fb.label)}</h4>
         <p class="sub">${esc(r.description || fb.description)}</p>
         <div class="rec">Record <b>${r.wins||0}-${r.losses||0}</b> · win rate <b>${pct(r.win_rate_pct)}</b> · avg cost <b>${cents(r.avg_cost_cents)}</b><br>Total P&amp;L <b>${money(r.pnl_total_dollars)}</b> · today <b>${money(r.pnl_today_dollars)}</b>${ESTIMATES[k]!=null ? `<br>Expected <b>~$${ESTIMATES[k]}/day</b> (posted Dec 3, 2026, never revised)` : ""}</div>
         ${list}
