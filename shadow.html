@@ -98,8 +98,10 @@
 
 <script>
   const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
-  const ORDER = ["original","optimized","optimized2","optimized3","prob70","edge8","pm50","whisker78","window","doge","guardkalshi","secondlook_dip5","secondlook_dip5g","secondlook_low60"];
+  const ORDER = ["live_current","thermostat","original","optimized","optimized2","optimized3","prob70","edge8","pm50","whisker78","window","doge","guardkalshi","secondlook_dip5","secondlook_dip5g","secondlook_low60"];
   const FALLBACK = {
+    live_current:{label:"Live sizing (from Dec 13)",description:"Same live trades as Dynamic Thermostat, current fixed sizing. Forward paper replay from Dec 13, 2026 evening."},
+    thermostat:{label:"Dynamic Thermostat",description:"Same live trades, dynamic sizing only: earned balance, same-window cluster, price, recent score and window exposure cap. Paper only. Added Dec 13, 2026"},
     optimized:{label:"Optimized",description:"Model bar 70% and Polymarket floor 50% combined, every other gate at live values. Added Dec 3, 2026"},
     optimized2:{label:"Optimized 2",description:"Model bar 80% plus chop guard graded on Kalshi instead of the Phantom estimate, with its own pause. Every other gate at live values. Added Dec 3, 2026"},
     optimized3:{label:"Unlimited",description:"No-limits test: loosened gates (model 70%, Polymarket 50%) plus a triple profit target on recovery bets. Shadow only. Added Dec 3, 2026"},
