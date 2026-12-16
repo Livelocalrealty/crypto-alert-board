@@ -100,8 +100,11 @@
 
 <script>
   const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
-  const ORDER = ["live_current","thermostat","original","optimized","optimized2","optimized3","prob70","edge8","pm50","whisker78","window","doge","guardkalshi","secondlook_dip5","secondlook_dip5g","secondlook_low60"];
+  const ORDER = ["pf5_late_clean","slowscan100","slowscan300","live_current","thermostat","original","optimized","optimized2","optimized3","prob70","edge8","pm50","whisker78","window","doge","guardkalshi","secondlook_dip5","secondlook_dip5g","secondlook_low60"];
   const FALLBACK = {
+    pf5_late_clean:{label:"PF5 Late Clean First",description:"Target over 72% win rate and profit factor over 5. Late clean first only. Added Dec 15, 2026"},
+    slowscan100:{label:"Slow scan about 100s",description:"Exact live gates, shadow cadence. Added Dec 15, 2026"},
+    slowscan300:{label:"Slow scan 5 min",description:"Exact live gates, at most every five minutes. Added Dec 15, 2026"},
     live_current:{label:"Live sizing (from Dec 13)",description:"Same live trades as Dynamic Thermostat, current fixed sizing. Forward paper replay from Dec 13, 2026 evening."},
     thermostat:{label:"Dynamic Thermostat",description:"Same live trades, dynamic sizing only: earned balance, same-window cluster, price, recent score and window exposure cap. Paper only. Added Dec 13, 2026"},
     optimized:{label:"Optimized",description:"Model bar 70% and Polymarket floor 50% combined, every other gate at live values. Added Dec 3, 2026"},
