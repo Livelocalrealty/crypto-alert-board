@@ -70,6 +70,7 @@
   .foot{margin-top:22px;color:var(--muted2);font-size:12px;line-height:1.6}
   .foot a{color:var(--muted)}
   .yellow-name{color:#ffd60a}
+  .red-name{color:#ff2d40;text-shadow:0 0 8px rgba(255,45,64,.55)}
   .neon-name{color:#39ff14;text-shadow:0 0 8px rgba(57,255,20,.65)}
   @media (prefers-color-scheme: light){.yellow-name{color:#9a7600}}
 </style>
@@ -101,8 +102,9 @@
 
 <script>
   const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
-  const ORDER = ["neon_kelly","neon_breakers","neon_live_exit","neon_best_window","neon_staged","pf5_late_clean","slowscan100","slowscan300","live_current","thermostat","original","optimized","optimized2","optimized3","prob70","edge8","pm50","whisker78","window","doge","guardkalshi","secondlook_dip5","secondlook_dip5g","secondlook_low60"];
+  const ORDER = ["prog_literal","prog_settled","prog_gentle","prog_tiered","neon_kelly","neon_breakers","neon_live_exit","neon_best_window","neon_staged","pf5_late_clean","slowscan100","slowscan300","live_current","thermostat","original","optimized","optimized2","optimized3","prob70","edge8","pm50","whisker78","window","doge","guardkalshi","secondlook_dip5","secondlook_dip5g","secondlook_low60"];
   const FALLBACK = {
+    prog_literal:{label:"Progressive Staking (Literal)",description:"Paper only"},prog_settled:{label:"Progressive Staking (Settled-only)",description:"Paper only"},prog_gentle:{label:"Progressive Staking (Gentle Press)",description:"Paper only"},prog_tiered:{label:"Progressive Staking (Tiered Press)",description:"Paper only"},
     neon_kelly:{label:"Balance % Kelly",description:"Paper only"},neon_breakers:{label:"Breakers",description:"Paper only"},neon_live_exit:{label:"Live Model Exit",description:"Forward paper only"},neon_best_window:{label:"Best of Window",description:"Paper only"},neon_staged:{label:"Staged Cheaper Entries",description:"Paper only"},
     pf5_late_clean:{label:"PF5 Late Clean First",description:"Target over 72% win rate and profit factor over 5. Late clean first only. Added Dec 15, 2026"},
     slowscan100:{label:"Slow scan about 100s",description:"Exact live gates, shadow cadence. Added Dec 15, 2026"},
@@ -155,7 +157,7 @@
       const desc = r.description || fb.description;
       const trades = r.trades||0, w = r.wins||0, l = r.losses||0;
       return `<tr class="${k==="real"?"real":""}">
-        <td><b class="${k.startsWith("neon_")?"neon-name":((k==="live_current"||k==="thermostat")?"yellow-name":"")}">${esc(label)}</b></td>
+        <td><b class="${k.startsWith("prog_")?"red-name":(k.startsWith("neon_")?"neon-name":((k==="live_current"||k==="thermostat")?"yellow-name":""))}">${esc(label)}</b></td>
         <td class="chg">${esc(desc)}</td>
         <td class="num">${trades}</td>
         <td class="num">${w}-${l}</td>
@@ -185,7 +187,7 @@
         </div>`;
       }).join("") : `<div class="empty">No shadow trades yet</div>`;
       return `<div class="card">
-        <h4 class="${k.startsWith("neon_")?"neon-name":((k==="live_current"||k==="thermostat")?"yellow-name":"")}">${esc(r.label || fb.label)}</h4>
+        <h4 class="${k.startsWith("prog_")?"red-name":(k.startsWith("neon_")?"neon-name":((k==="live_current"||k==="thermostat")?"yellow-name":""))}">${esc(r.label || fb.label)}</h4>
         <p class="sub">${esc(r.description || fb.description)}</p>
         <div class="rec">Record <b>${r.wins||0}-${r.losses||0}</b> · win rate <b>${pct(r.win_rate_pct)}</b> · avg cost <b>${cents(r.avg_cost_cents)}</b><br>Total P&amp;L <b>${money(r.pnl_total_dollars)}</b> · today <b>${money(r.pnl_today_dollars)}</b>${ESTIMATES[k]!=null ? `<br>Expected <b>~$${ESTIMATES[k]}/day</b> (posted Dec 3, 2026, never revised)` : ""}</div>
         ${list}
