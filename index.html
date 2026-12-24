@@ -202,6 +202,10 @@
   let firstRender = true;
 
   const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+  let liveLimit = 60;
+  const SNAP_KEY = "boardSnapV1";
+  let snapData = {};
+  paintSnap();
   loadAll();
   sb.channel("board-live")
     .on("postgres_changes", {event:"*", schema:"public", table:"alerts"}, () => loadAll())
@@ -290,23 +294,56 @@
   // is gone; instead the live trader list starts with the most recent
   // trades and the "Show more live history" button under it widens the
   // fetch in chunks until the whole live history is on the page.
-  let liveLimit = 60;
+  // (liveLimit itself is declared up by the boot code: the snapshot
+  // paint at startup already needs it.)
 
-  async function loadAll(){
-    const [stateRes, alertsRes, demoStateRes, demoExecRes, liveStateRes, liveExecRes] = await Promise.all([
-      sb.from("board_state").select("*").eq("id", 1).single(),
-      sb.from("alerts").select("*").order("fired_at", {ascending:false}).limit(20),
+  // Staged loading + on-device snapshot (Dec 24, 2026): loadAll used
+  // to wait for all six database lookups before painting anything, so
+  // one slow query left the whole board on "Loading..." for 5 to 10
+  // seconds and every return to the tab started from blank. Now each
+  // section paints the moment its own data lands, and the last good
+  // data is kept on the device and painted instantly on open while the
+  // fresh copy loads quietly behind it. Nothing ever blanks out.
+  function saveSnap(){
+    try { localStorage.setItem(SNAP_KEY, JSON.stringify(snapData)); } catch (e) {}
+  }
+  function paintSnap(){
+    try {
+      const s = JSON.parse(localStorage.getItem(SNAP_KEY) || "null");
+      if (!s) return;
+      snapData = s;
+      if (s.state) { window._pause = s.state; renderRecord(s.state); renderTrading(s.state); loadEras(s.state); }
+      if (s.alerts) renderAlerts(s.alerts);
+      try { renderDemo(s.demoState || null, s.demoExec || []); } catch (e) {}
+      try { renderLive(s.liveState || null, s.liveExec || []); } catch (e) {}
+    } catch (e) {}
+  }
+  async function loadCore(){
+    const r = await sb.from("board_state").select("*").eq("id", 1).single();
+    if (r.data) { window._pause = r.data; snapData.state = r.data; saveSnap(); renderRecord(r.data); renderTrading(r.data); loadEras(r.data); }
+  }
+  async function loadAlertsPart(){
+    const r = await sb.from("alerts").select("*").order("fired_at", {ascending:false}).limit(20);
+    if (r.data) { snapData.alerts = r.data; saveSnap(); renderAlerts(r.data); }
+  }
+  async function loadDemoPart(){
+    const [st, ex] = await Promise.all([
       sb.from("demo_state").select("*").eq("id", 1).single(),
-      sb.from("demo_executions").select("*").order("fired_at_utc", {ascending:false}).limit(30),
+      sb.from("demo_executions").select("*").order("fired_at_utc", {ascending:false}).limit(30)
+    ]);
+    snapData.demoState = st.data || null; snapData.demoExec = ex.data || []; saveSnap();
+    try { renderDemo(st.data || null, ex.data || []); } catch (e) {}
+  }
+  async function loadLivePart(){
+    const [st, ex] = await Promise.all([
       sb.from("live_state").select("*").eq("id", 1).single(),
       sb.from("live_executions").select("*").order("fired_at_utc", {ascending:false}).limit(liveLimit)
     ]);
-    if (stateRes.data) { window._pause = stateRes.data; renderRecord(stateRes.data); renderTrading(stateRes.data); loadEras(stateRes.data); }
-    if (alertsRes.data) renderAlerts(alertsRes.data);
-    try { renderDemo(demoStateRes.data || null, demoExecRes.data || []); }
-    catch(e) { /* the demo section must never break the board */ }
-    try { renderLive(liveStateRes.data || null, liveExecRes.data || []); }
-    catch(e) { /* the live section must never break the board */ }
+    snapData.liveState = st.data || null; snapData.liveExec = ex.data || []; saveSnap();
+    try { renderLive(st.data || null, ex.data || []); } catch (e) {}
+  }
+  function loadAll(){
+    loadCore(); loadAlertsPart(); loadDemoPart(); loadLivePart();
     firstRender = false;
   }
 
@@ -453,7 +490,7 @@
 
   document.getElementById("live-more-btn").addEventListener("click", () => {
     liveLimit += 120;
-    loadAll();
+    loadLivePart();
   });
 
   // Algo eras: each algo update closes the current era and opens a new
