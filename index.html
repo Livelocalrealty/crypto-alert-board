@@ -171,8 +171,9 @@
   <div id="live-strip"></div>
   <div class="result-grid" id="live-trades"></div>
 
-  <div class="section-label"><h3>Results</h3><span id="results-count"></span></div>
-  <div class="result-grid" id="results"></div>
+  <div id="live-more-wrap" style="display:none;text-align:center;margin:14px 0 4px">
+    <button id="live-more-btn" type="button" style="background:#141c2e;border:1px solid #26324a;color:#e8edf5;border-radius:999px;padding:9px 20px;font-size:13px;font-weight:600;cursor:pointer">Show more live history</button>
+  </div>
 
   <div class="section-label"><h3>Algo eras</h3><span>record under each rule set</span></div>
   <div class="result-grid" id="eras"></div>
@@ -285,6 +286,12 @@
   window.addEventListener("focus", loadAll);
   window.addEventListener("online", loadAll);
 
+  // Live money history (Thomas, Dec 24, 2026): the old Results section
+  // is gone; instead the live trader list starts with the most recent
+  // trades and the "Show more live history" button under it widens the
+  // fetch in chunks until the whole live history is on the page.
+  let liveLimit = 60;
+
   async function loadAll(){
     const [stateRes, alertsRes, demoStateRes, demoExecRes, liveStateRes, liveExecRes] = await Promise.all([
       sb.from("board_state").select("*").eq("id", 1).single(),
@@ -292,7 +299,7 @@
       sb.from("demo_state").select("*").eq("id", 1).single(),
       sb.from("demo_executions").select("*").order("fired_at_utc", {ascending:false}).limit(30),
       sb.from("live_state").select("*").eq("id", 1).single(),
-      sb.from("live_executions").select("*").order("fired_at_utc", {ascending:false}).limit(30)
+      sb.from("live_executions").select("*").order("fired_at_utc", {ascending:false}).limit(liveLimit)
     ]);
     if (stateRes.data) { window._pause = stateRes.data; renderRecord(stateRes.data); renderTrading(stateRes.data); loadEras(stateRes.data); }
     if (alertsRes.data) renderAlerts(alertsRes.data);
@@ -437,7 +444,17 @@
       ' · avg delay <b>' + fmtDelay(s.avg_delay_s) + '</b></div>';
     list.innerHTML = rows.length ? withEraDividers(rows, demoCard, function(r){ return r.fired_at_utc; }) :
       '<div class="result-card"><div class="result-main"><p>No live trades yet, watching.</p></div></div>';
+    // More history is available while the fetch came back full; when a
+    // fetch returns fewer rows than asked for, the whole history is
+    // already on the page and the button hides.
+    const moreWrap = document.getElementById("live-more-wrap");
+    if (moreWrap) moreWrap.style.display = (rows.length >= liveLimit) ? "" : "none";
   }
+
+  document.getElementById("live-more-btn").addEventListener("click", () => {
+    liveLimit += 120;
+    loadAll();
+  });
 
   // Algo eras: each algo update closes the current era and opens a new
   // one, so the record under each rule set stays visible next to the
@@ -756,7 +773,7 @@
     return '<article class="pause-card" style="margin-bottom:18px">' +
       '<div class="pause-tag">⏸ ALERTS PAUSED · ' + esc(String(s.pause_kind || "PAUSED").toUpperCase()) + '</div>' +
       '<div class="pause-reason">' + esc(s.pause_reason || "Alerts are paused.") + '</div>' +
-      '<div class="pause-until">Alerts resume about ' + esc(t) + ' CT. Results below still update as blocks settle.</div>' +
+      '<div class="pause-until">Alerts resume about ' + esc(t) + ' CT. Trades below still update as blocks settle.</div>' +
       '</article>';
   }
 
@@ -777,11 +794,6 @@
       zone.innerHTML = '<div class="waiting" style="margin-bottom:18px"><div class="radar">📡</div>' +
         '<p><strong>No live alert right now.</strong> Watching BTC, ETH, SOL, XRP, HYPE and DOGE around the clock. A fresh call appears here the moment it fires, no refresh needed.</p></div>';
     }
-    document.getElementById("results-count").textContent =
-      settled.length ? settled.length + " most recent" : "";
-    document.getElementById("results").innerHTML =
-      settled.length ? withEraDividers(settled, resultCard, function(a){ return a.fired_at; }) :
-      '<div class="result-card"><div class="result-main"><p>No settled results yet.</p></div></div>';
     if (freshAlert) chime();
   }
 </script>
