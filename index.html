@@ -295,7 +295,7 @@
   async function loadAll(){
     const [stateRes, alertsRes, demoStateRes, demoExecRes, liveStateRes, liveExecRes] = await Promise.all([
       sb.from("board_state").select("*").eq("id", 1).single(),
-      sb.from("alerts").select("*").order("fired_at", {ascending:false}).limit(60),
+      sb.from("alerts").select("*").order("fired_at", {ascending:false}).limit(20),
       sb.from("demo_state").select("*").eq("id", 1).single(),
       sb.from("demo_executions").select("*").order("fired_at_utc", {ascending:false}).limit(30),
       sb.from("live_state").select("*").eq("id", 1).single(),
@@ -539,16 +539,21 @@
       // boundary onward: era i plus every older era. The oldest era has
       // no boundary, so its cum is the all-time totals. Era i's own
       // record is cum[i] minus cum[i-1] (the newer eras above it).
-      const cum = [];
-      for (const e of ERAS){
-        if (!e.from_fired_at) { cum.push(totals); continue; }
+      // All era counts fire in parallel (Dec 24, 2026): the old loop
+      // awaited up to 9 count queries one at a time, which held the
+      // era cards and the era line back by seconds on a slow link.
+      const cum = await Promise.all(ERAS.map(async (e) => {
+        if (!e.from_fired_at) return totals;
         const c = {};
-        for (const [field, key] of fields){
-          c[key] = { w: await countGrade(field, "win", e.from_fired_at),
-                     l: await countGrade(field, "loss", e.from_fired_at) };
-        }
-        cum.push(c);
-      }
+        await Promise.all(fields.map(async ([field, key]) => {
+          const pair = await Promise.all([
+            countGrade(field, "win", e.from_fired_at),
+            countGrade(field, "loss", e.from_fired_at)
+          ]);
+          c[key] = { w: pair[0], l: pair[1] };
+        }));
+        return c;
+      }));
       const eraCounts = ERAS.map((e, i) => {
         const out = {};
         for (const [, key] of fields){
