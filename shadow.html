@@ -102,8 +102,9 @@
 
 <script>
   const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
-  const ORDER = ["prog_literal","prog_settled","prog_gentle","prog_tiered","prog_twofactor","neon_kelly","neon_breakers","neon_live_exit","neon_best_window","neon_staged","pf5_late_clean","slowscan100","slowscan300","live_current","thermostat","original","optimized","optimized2","optimized3","prob70","edge8","pm50","whisker78","window","doge","guardkalshi","secondlook_dip5","secondlook_dip5g","secondlook_low60"];
+  const ORDER = ["stream","prog_literal","prog_settled","prog_gentle","prog_tiered","prog_twofactor","neon_kelly","neon_breakers","neon_live_exit","neon_best_window","neon_staged","pf5_late_clean","slowscan100","slowscan300","live_current","thermostat","original","optimized","optimized2","optimized3","prob70","edge8","pm50","whisker78","window","doge","guardkalshi","secondlook_dip5","secondlook_dip5g","secondlook_low60"];
   const FALLBACK = {
+    stream:{label:"Streaming (shadow test)",description:"Paper only: the live Edge 8 gates on constant websocket feeds instead of the pass scan. Added Dec 25, 2026"},
     prog_literal:{label:"Progressive Staking (Literal)",description:"Paper only"},prog_settled:{label:"Progressive Staking (Settled-only)",description:"Paper only"},prog_gentle:{label:"Progressive Staking (Gentle Press)",description:"Paper only"},prog_tiered:{label:"Progressive Staking (Tiered Press)",description:"Paper only"},prog_twofactor:{label:"Two-Factor (Claude7)",description:"Paper only"},
     neon_kelly:{label:"Balance % Kelly",description:"Paper only"},neon_breakers:{label:"Breakers",description:"Paper only"},neon_live_exit:{label:"Live Model Exit",description:"Forward paper only"},neon_best_window:{label:"Best of Window",description:"Paper only"},neon_staged:{label:"Staged Cheaper Entries",description:"Paper only"},
     pf5_late_clean:{label:"PF5 Late Clean First",description:"Target over 72% win rate and profit factor over 5. Late clean first only. Added Dec 15, 2026"},
