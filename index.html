@@ -150,13 +150,23 @@
   .kchart-call{font-family:"JetBrains Mono",monospace;font-weight:800;font-size:15px}
   .kchart-call.up{color:var(--green)} .kchart-call.down{color:var(--red)}
   .kchart-meta{font-family:"JetBrains Mono",monospace;font-size:11px;color:var(--muted2);line-height:1.5}
-  .tv-card{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);padding:10px;overflow:hidden}
-  .tv-coins{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px}
-  .tv-coin{appearance:none;font-family:"JetBrains Mono",monospace;font-size:13px;font-weight:700;padding:8px 13px;border-radius:999px;background:var(--panel2);border:1px solid var(--line);color:var(--muted);cursor:pointer}
-  .tv-coin:active{transform:scale(.97)}
-  .tv-coin.on{border-color:var(--green);color:var(--green);background:var(--green-dim)}
-  #tv-chart{width:100%;height:max(480px,min(640px,78vh))}
-  @media(max-width:700px){#tv-chart{height:max(520px,min(82vh,720px))}}
+  .cs-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+  @media(max-width:700px){.cs-grid{grid-template-columns:repeat(2,1fr)}}
+  .cs-card{background:var(--panel);border:2px solid var(--line);border-radius:var(--radius);padding:16px 14px;text-align:center}
+  .cs-card.up{border-color:var(--green);background:var(--green-dim)}
+  .cs-card.down{border-color:var(--red);background:var(--red-dim)}
+  .cs-coin{font-family:"JetBrains Mono",monospace;font-size:22px;font-weight:800;letter-spacing:.5px}
+  .cs-dotrow{display:flex;align-items:center;justify-content:center;gap:10px;margin:12px 0 8px}
+  .cs-dot{width:34px;height:34px;border-radius:999px;background:var(--muted2);flex:none}
+  .cs-card.up .cs-dot{background:var(--green)}
+  .cs-card.down .cs-dot{background:var(--red)}
+  .cs-word{font-size:20px;font-weight:800}
+  .cs-card.up .cs-word{color:var(--green)}
+  .cs-card.down .cs-word{color:var(--red)}
+  .cs-count{font-family:"JetBrains Mono",monospace;font-size:30px;font-weight:800;line-height:1.1}
+  .cs-count-label{font-size:11px;color:var(--muted);margin-top:2px}
+  .cs-stale{display:none;font-size:11px;color:var(--amber);margin-top:6px;font-weight:700}
+  .cs-card.stale .cs-stale{display:block}
   footer{margin-top:26px;padding-top:16px;border-top:1px solid var(--line);color:var(--muted2);font-size:12px;line-height:1.6}
 </style>
 
@@ -184,17 +194,14 @@
     <div id="kalshi-chart-list"></div>
   </div>
 
-  <div class="section-label"><h3>Coin charts · 15 min</h3><span>TradingView</span></div>
-  <div class="tv-card">
-    <div class="tv-coins" id="tv-coins">
-      <button type="button" class="tv-coin on" data-symbol="COINBASE:BTCUSD">BTC</button>
-      <button type="button" class="tv-coin" data-symbol="COINBASE:ETHUSD">ETH</button>
-      <button type="button" class="tv-coin" data-symbol="COINBASE:SOLUSD">SOL</button>
-      <button type="button" class="tv-coin" data-symbol="COINBASE:XRPUSD">XRP</button>
-      <button type="button" class="tv-coin" data-symbol="BYBIT:HYPEUSDT">HYPE</button>
-      <button type="button" class="tv-coin" data-symbol="COINBASE:DOGEUSD">DOGE</button>
-    </div>
-    <div id="tv-chart" class="tradingview-widget-container"></div>
+  <div class="section-label"><h3>Coin status · 15 min</h3><span>current candle color · time left</span></div>
+  <div class="cs-grid" id="cs-grid">
+    <div class="cs-card" id="cs-BTC"><div class="cs-coin">BTC</div><div class="cs-dotrow"><span class="cs-dot"></span><span class="cs-word">…</span></div><div class="cs-count">--:--</div><div class="cs-count-label">left in this candle</div><div class="cs-stale">stale, last known color</div></div>
+    <div class="cs-card" id="cs-ETH"><div class="cs-coin">ETH</div><div class="cs-dotrow"><span class="cs-dot"></span><span class="cs-word">…</span></div><div class="cs-count">--:--</div><div class="cs-count-label">left in this candle</div><div class="cs-stale">stale, last known color</div></div>
+    <div class="cs-card" id="cs-SOL"><div class="cs-coin">SOL</div><div class="cs-dotrow"><span class="cs-dot"></span><span class="cs-word">…</span></div><div class="cs-count">--:--</div><div class="cs-count-label">left in this candle</div><div class="cs-stale">stale, last known color</div></div>
+    <div class="cs-card" id="cs-XRP"><div class="cs-coin">XRP</div><div class="cs-dotrow"><span class="cs-dot"></span><span class="cs-word">…</span></div><div class="cs-count">--:--</div><div class="cs-count-label">left in this candle</div><div class="cs-stale">stale, last known color</div></div>
+    <div class="cs-card" id="cs-DOGE"><div class="cs-coin">DOGE</div><div class="cs-dotrow"><span class="cs-dot"></span><span class="cs-word">…</span></div><div class="cs-count">--:--</div><div class="cs-count-label">left in this candle</div><div class="cs-stale">stale, last known color</div></div>
+    <div class="cs-card" id="cs-HYPE"><div class="cs-coin">HYPE</div><div class="cs-dotrow"><span class="cs-dot"></span><span class="cs-word">…</span></div><div class="cs-count">--:--</div><div class="cs-count-label">left in this candle</div><div class="cs-stale">stale, last known color</div></div>
   </div>
 
   <div class="section-label"><h3>Live trader <span class="badge-live">REAL MONEY</span></h3><span id="live-count"></span></div>
@@ -933,72 +940,78 @@
     try { renderKalshiCharts(live); } catch(e) { /* charts must never break the board */ }
   }
 
-  // ---- TradingView coin chart (Thomas, Dec 27, 2026) ----
-  // One big advanced chart under the Kalshi charts: the six traded
-  // coins on 15 minute candles. No watchlist side panel and no
-  // drawing toolbar, so the chart itself takes the full width; our
-  // own coin chips above it switch the symbol instead. Theme follows
-  // the device color scheme, like the rest of the board, and the
-  // chart rebuilds if the scheme flips, keeping the selected coin.
-  (function loadTvChart(){
-    const host = document.getElementById("tv-chart");
-    if (!host) return;
-    let tvSymbol = "COINBASE:BTCUSD";
-    function paintChips(){
-      document.querySelectorAll(".tv-coin").forEach(b => {
-        b.classList.toggle("on", b.getAttribute("data-symbol") === tvSymbol);
-      });
+  // ---- Coin status cards (Thomas, Dec 27, 2026) ----
+  // All Thomas wants per coin: the coin, the color of its current
+  // 15 minute candle, and the time left until that candle closes.
+  // Color comes from Coinbase Exchange public candles (granularity
+  // 900): the forming candle is green when its latest price is at or
+  // above its open, red when below. Coinbase returns buckets newest
+  // first, so pick the bucket with the greatest start time rather
+  // than trusting order. The countdown is pure wall clock: candles
+  // close on quarter hours (:00/:15/:30/:45) in every timezone, so
+  // it ticks every second from the local clock and never depends on
+  // a fetch. Candle data refreshes every 20 seconds; a failed fetch
+  // keeps the last known color and flags the card stale.
+  (function coinStatus(){
+    const COINS = [
+      { sym: "BTC",  product: "BTC-USD" },
+      { sym: "ETH",  product: "ETH-USD" },
+      { sym: "SOL",  product: "SOL-USD" },
+      { sym: "XRP",  product: "XRP-USD" },
+      { sym: "DOGE", product: "DOGE-USD" },
+      { sym: "HYPE", product: "HYPE-USD" }
+    ];
+    function formingCandle(buckets){
+      let best = null;
+      for (const b of buckets){
+        if (!best || b[0] > best[0]) best = b;
+      }
+      return best; // [time, low, high, open, close, volume]
     }
-    function build(){
-      const light = !!(window.matchMedia &&
-        window.matchMedia("(prefers-color-scheme: light)").matches);
-      host.innerHTML = "";
-      const widget = document.createElement("div");
-      widget.className = "tradingview-widget-container__widget";
-      widget.style.cssText = "height:100%;width:100%";
-      host.appendChild(widget);
-      const s = document.createElement("script");
-      s.type = "text/javascript";
-      s.async = true;
-      s.src = "https://s3.tradingview.com/external-embedding/embed-widget-advanced-chart.js";
-      s.text = JSON.stringify({
-        allow_symbol_change: true,
-        autosize: true,
-        calendar: false,
-        details: false,
-        hide_side_toolbar: true,
-        hide_top_toolbar: false,
-        hide_volume: true,
-        interval: "15",
-        locale: "en",
-        save_image: false,
-        studies: [],
-        style: "1",
-        symbol: tvSymbol,
-        theme: light ? "light" : "dark",
-        timezone: "America/Chicago",
-        backgroundColor: light ? "rgba(255, 255, 255, 1)" : "rgba(20, 24, 29, 1)",
-        gridColor: light ? "rgba(226, 230, 225, 0.8)" : "rgba(36, 44, 54, 0.5)",
-        withdateranges: false
-      });
-      host.appendChild(s);
+    function candleColor(bucket){
+      return bucket[4] >= bucket[3] ? "up" : "down";
     }
-    document.querySelectorAll(".tv-coin").forEach(b => {
-      b.addEventListener("click", () => {
-        const sym = b.getAttribute("data-symbol");
-        if (!sym || sym === tvSymbol) return;
-        tvSymbol = sym;
-        paintChips();
-        build();
-      });
-    });
-    paintChips();
-    build();
-    if (window.matchMedia){
-      const mq = window.matchMedia("(prefers-color-scheme: light)");
-      if (mq.addEventListener) mq.addEventListener("change", build);
+    function secondsLeft(now){
+      const s = Math.floor(now.getTime() / 1000);
+      return 900 - (s % 900);
     }
+    function fmtCountdown(totalSec){
+      const m = Math.floor(totalSec / 60);
+      const s = totalSec % 60;
+      return m + ":" + String(s).padStart(2, "0");
+    }
+    function tickCountdown(){
+      const t = fmtCountdown(secondsLeft(new Date()));
+      document.querySelectorAll(".cs-count").forEach(el => { el.textContent = t; });
+    }
+    async function refreshCoin(c){
+      const card = document.getElementById("cs-" + c.sym);
+      if (!card) return;
+      try {
+        const r = await fetch("https://api.exchange.coinbase.com/products/" +
+          c.product + "/candles?granularity=900");
+        if (!r.ok) throw new Error("http " + r.status);
+        const buckets = await r.json();
+        if (!Array.isArray(buckets) || !buckets.length) throw new Error("no buckets");
+        const color = candleColor(formingCandle(buckets));
+        card.classList.toggle("up", color === "up");
+        card.classList.toggle("down", color === "down");
+        card.classList.remove("stale");
+        card.querySelector(".cs-word").textContent = color === "up" ? "Green" : "Red";
+      } catch(e) {
+        // Keep the last known color on screen; just flag it stale.
+        if (card.classList.contains("up") || card.classList.contains("down")){
+          card.classList.add("stale");
+        }
+      }
+    }
+    function refreshAll(){ COINS.forEach(refreshCoin); }
+    tickCountdown();
+    setInterval(tickCountdown, 1000);
+    refreshAll();
+    setInterval(refreshAll, 20000);
   })();
+
 </script>
 </body>
 </html>
