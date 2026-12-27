@@ -947,25 +947,34 @@
   // ---- Coin status cards (Thomas, Dec 27, 2026) ----
   // Per coin Thomas wants: the coin, the color of its current
   // 15 minute candle, the time left until that candle closes, and
-  // how far the price sits from flipping color. The flip line is
-  // Kalshi's own target for the window (floor_strike, the index
-  // level the market settles against) whenever the browser can
-  // read it from Kalshi's public API: latest price at or above
-  // the target is Green (Up), below is Red (Down), and an exact
-  // tie is Green, matching how Kalshi settles a tie to Up. If the
-  // strike cannot be read (Kalshi's API only answers browsers on
-  // kalshi.com itself, so on this board it normally cannot), the
-  // coin falls back to its Coinbase candle open as the flip line;
-  // the code still tries Kalshi first every window in case that
-  // ever opens up. Price and candle open come from Coinbase
-  // Exchange public candles (granularity 900); the forming candle
-  // is the bucket with the greatest start time. The countdown is
-  // pure wall clock: candles close on quarter hours (:00/:15/:30/
-  // :45) in every timezone, so it ticks every second from the
-  // local clock and never depends on a fetch. Prices refresh
-  // every 20 seconds and the strike is fetched once per window.
-  // A failed price fetch keeps the last known color and distance
-  // on screen and flags the card stale.
+  // how far the price sits from flipping color, updating
+  // constantly. The flip line is Kalshi's own target for the
+  // window (floor_strike, the CF Benchmarks index level the
+  // market settles against) and the live price is Kalshi's index
+  // itself, both relayed through the coin_status Supabase table
+  // by kalshi_relay.py on the VM: Kalshi's API refuses every
+  // browser origin except kalshi.com, so the page cannot read
+  // Kalshi directly, but it reads the relay rows with the same
+  // anon key as the alerts. A relay row counts while it is fresh
+  // (updated within about 30 seconds) and belongs to the current
+  // window: then the line is the relayed strike, and the live
+  // side is the relayed index value while that is fresh too.
+  // Otherwise the card falls back to Coinbase: the live side is
+  // the Coinbase Exchange websocket ticker (ticks arrive many
+  // times a second; the REST candle fetch covers any websocket
+  // outage and supplies the candle open), and the line is the
+  // Coinbase candle open, exactly as the card behaved before the
+  // relay. Latest price at or above the line is Green (Up),
+  // below is Red (Down), and an exact tie is Green, matching how
+  // Kalshi settles a tie to Up. The distance is dollars at $1 or
+  // more, and under $1 it stays in dollars with up to 4 decimal
+  // places (trailing zeros past the second decimal trimmed), so
+  // small coins read like $0.006 instead of a fraction of a cent.
+  // The countdown is pure wall clock: candles close on quarter
+  // hours (:00/:15/:30/:45) in every timezone, so it ticks every
+  // second from the local clock and never depends on a fetch.
+  // A coin whose live price has not updated in 45 seconds keeps
+  // its last known color and distance and is flagged stale.
   (function coinStatus(){
     const COINS = [
       { sym: "BTC",  product: "BTC-USD" },
@@ -975,68 +984,84 @@
       { sym: "DOGE", product: "DOGE-USD" },
       { sym: "HYPE", product: "HYPE-USD" }
     ];
-    const KALSHI_BASES = [
-      "https://external-api-read.kalshi.com/trade-api/v2",
-      "https://api.elections.kalshi.com/trade-api/v2"
-    ];
-    const MONTHS = ["JAN","FEB","MAR","APR","MAY","JUN","JUL","AUG","SEP","OCT","NOV","DEC"];
-    const state = {}; // sym -> { price, open, strike, strikeWindow }
-    COINS.forEach(c => { state[c.sym] = { price: null, open: null, strike: null, strikeWindow: -1 }; });
-    let strikeWindowSeen = -1;
-    let strikeFetchInFlight = false;
+    const BY_PRODUCT = {};
+    COINS.forEach(c => { BY_PRODUCT[c.product] = c.sym; });
+    const state = {}; // sym -> { open, cbPrice, cbTs, relayStrike,
+                      // relayClose, relayIndex, relayIndexTs, relayUpdated }
+    COINS.forEach(c => { state[c.sym] = {
+      open: null, cbPrice: null, cbTs: 0,
+      relayStrike: null, relayClose: 0, relayIndex: null,
+      relayIndexTs: 0, relayUpdated: 0
+    }; });
+    const lastRenderAt = {};
+    let relayFetchInFlight = false;
+    let lastFootnote = "";
 
     function windowId(now){
       return Math.floor(now.getTime() / 900000);
     }
-    function windowCloseDate(now){
-      return new Date((windowId(now) + 1) * 900000);
+    function windowCloseMs(now){
+      return (windowId(now) + 1) * 900000;
     }
-    // Kalshi names each event for the window's CLOSE time in New
-    // York, e.g. KXBTC15M-26DEC271415; the market ticker adds -15.
-    function kalshiMarketTicker(sym, now){
-      const parts = new Intl.DateTimeFormat("en-US", {
-        timeZone: "America/New_York", year: "2-digit", month: "numeric",
-        day: "2-digit", hour: "2-digit", minute: "2-digit", hourCycle: "h23"
-      }).formatToParts(windowCloseDate(now));
-      const p = {};
-      parts.forEach(x => { p[x.type] = x.value; });
-      return "KX" + sym + "15M-" + p.year + MONTHS[Number(p.month) - 1] +
-        p.day + p.hour + p.minute + "-15";
-    }
-    function flipLine(sym, wid){
+    function relayFresh(sym){
       const st = state[sym];
-      if (st.strike !== null && st.strikeWindow === wid) return st.strike;
-      return st.open;
+      const now = new Date();
+      return st.relayStrike !== null
+        && st.relayClose === windowCloseMs(now)
+        && (now.getTime() - st.relayUpdated) <= 30000;
+    }
+    function relayIndexFresh(sym){
+      const st = state[sym];
+      return relayFresh(sym) && st.relayIndex !== null
+        && (Date.now() - st.relayIndexTs) <= 30000;
+    }
+    function flipLine(sym){
+      if (relayFresh(sym)) return state[sym].relayStrike;
+      return state[sym].open;
+    }
+    function livePrice(sym){
+      if (relayIndexFresh(sym)) return state[sym].relayIndex;
+      return state[sym].cbPrice;
     }
     function fmtDistance(gap){
       if (gap === null || gap === undefined || isNaN(gap)) return "--";
       const g = Math.abs(gap);
       if (g >= 1) return "$" + g.toLocaleString("en-US",
         { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-      return (g * 100).toFixed(2) + "¢";
+      let s = g.toFixed(4);
+      while (s.indexOf(".") >= 0 && s.endsWith("0")
+             && s.split(".")[1].length > 2) s = s.slice(0, -1);
+      return "$" + s;
     }
     function render(sym){
       const card = document.getElementById("cs-" + sym);
       if (!card) return;
-      const st = state[sym];
-      if (st.price === null) return;
-      const line = flipLine(sym, windowId(new Date()));
+      const price = livePrice(sym);
+      if (price === null) return;
+      const line = flipLine(sym);
       if (line === null || line === undefined) return;
-      const up = st.price >= line; // a tie is Green, like Kalshi settling to Up
+      const up = price >= line; // a tie is Green, like Kalshi settling to Up
       card.classList.toggle("up", up);
       card.classList.toggle("down", !up);
       card.querySelector(".cs-word").textContent = up ? "Green" : "Red";
-      card.querySelector(".cs-dist").textContent = fmtDistance(st.price - line);
+      card.querySelector(".cs-dist").textContent = fmtDistance(price - line);
+      lastRenderAt[sym] = Date.now();
     }
+    function renderAll(){ COINS.forEach(c => render(c.sym)); }
     function renderFootnote(){
       const el = document.getElementById("cs-footnote");
       if (!el) return;
-      const wid = windowId(new Date());
-      const allKalshi = COINS.every(c =>
-        state[c.sym].strike !== null && state[c.sym].strikeWindow === wid);
-      el.textContent = allKalshi
-        ? "Flip line: Kalshi's target for this window"
-        : "Flip line: candle open";
+      const allRelay = COINS.every(c => relayFresh(c.sym));
+      const allIndex = allRelay && COINS.every(c => relayIndexFresh(c.sym));
+      const txt = allIndex
+        ? "Price and flip line: Kalshi"
+        : (allRelay
+           ? "Flip line: Kalshi's target for this window"
+           : "Flip line: candle open");
+      if (txt !== lastFootnote){
+        lastFootnote = txt;
+        el.textContent = txt;
+      }
     }
     function formingCandle(buckets){
       let best = null;
@@ -1054,44 +1079,57 @@
       const s = totalSec % 60;
       return m + ":" + String(s).padStart(2, "0");
     }
+    let countdownWindow = -1;
     function tickCountdown(){
       const now = new Date();
       const t = fmtCountdown(secondsLeft(now));
       document.querySelectorAll(".cs-count").forEach(el => { el.textContent = t; });
-      // A new window means a new Kalshi target: fetch strikes once.
+      renderFootnote();
       const wid = windowId(now);
-      if (wid !== strikeWindowSeen){
-        strikeWindowSeen = wid;
-        fetchStrikes(wid);
-        renderFootnote();
+      if (wid !== countdownWindow){
+        countdownWindow = wid;
+        refreshAll();
+        fetchRelay();
       }
     }
-    async function fetchStrikeFor(c, wid){
-      const ticker = kalshiMarketTicker(c.sym, new Date());
-      for (const base of KALSHI_BASES){
-        try {
-          const r = await fetch(base + "/markets/" + ticker);
-          if (!r.ok) continue;
-          const j = await r.json();
-          const v = j && j.market ? Number(j.market.floor_strike) : NaN;
-          if (isFinite(v) && v > 0){
-            state[c.sym].strike = v;
-            state[c.sym].strikeWindow = wid;
-            render(c.sym);
-            renderFootnote();
-            return;
-          }
-        } catch(e) { /* try the next base; candle open stays the line */ }
-      }
-    }
-    function fetchStrikes(wid){
-      if (strikeFetchInFlight) return;
-      strikeFetchInFlight = true;
-      Promise.all(COINS.map(c => fetchStrikeFor(c, wid))).then(() => {
-        strikeFetchInFlight = false;
+    // ---- Relay rows (Kalshi numbers via Supabase) ----
+    async function fetchRelay(){
+      if (relayFetchInFlight) return;
+      if (typeof sb === "undefined") return;
+      relayFetchInFlight = true;
+      try {
+        const r = await sb.from("coin_status").select("*");
+        if (r.error) throw r.error;
+        (r.data || []).forEach(row => {
+          const st = state[row.coin];
+          if (!st) return;
+          st.relayStrike = (row.floor_strike === null
+                             || row.floor_strike === undefined)
+            ? null : Number(row.floor_strike);
+          st.relayClose = row.window_close
+            ? new Date(row.window_close).getTime() : 0;
+          st.relayIndex = (row.index_value === null
+                           || row.index_value === undefined)
+            ? null : Number(row.index_value);
+          st.relayIndexTs = row.index_ts
+            ? new Date(row.index_ts).getTime() : 0;
+          st.relayUpdated = row.updated_at
+            ? new Date(row.updated_at).getTime() : 0;
+        });
+        renderAll();
         renderFootnote();
-      });
+      } catch(e) { /* relay read failed; Coinbase fallback carries on */ }
+      relayFetchInFlight = false;
     }
+    try {
+      sb.channel("coin-status-live")
+        .on("postgres_changes",
+            { event: "*", schema: "public", table: "coin_status" },
+            () => fetchRelay())
+        .subscribe();
+    } catch(e) { /* the 3 second poll below still covers updates */ }
+    // ---- Coinbase REST candles: fallback open, and the price
+    // source whenever the websocket is down ----
     async function refreshCoin(c){
       const card = document.getElementById("cs-" + c.sym);
       if (!card) return;
@@ -1103,21 +1141,80 @@
         if (!Array.isArray(buckets) || !buckets.length) throw new Error("no buckets");
         const b = formingCandle(buckets);
         state[c.sym].open = Number(b[3]);
-        state[c.sym].price = Number(b[4]);
+        state[c.sym].cbPrice = Number(b[4]);
+        state[c.sym].cbTs = Date.now();
         render(c.sym);
-        card.classList.remove("stale");
-      } catch(e) {
-        // Keep the last known color and distance; just flag stale.
-        if (card.classList.contains("up") || card.classList.contains("down")){
-          card.classList.add("stale");
-        }
-      }
+      } catch(e) { /* stale check below flags it if nothing else is fresh */ }
     }
     function refreshAll(){ COINS.forEach(refreshCoin); }
+    // ---- Coinbase websocket ticker: the constantly updating
+    // live price whenever the relay index is not the live side ----
+    let wsBackoff = 1000;
+    function connectWs(){
+      let ws;
+      try {
+        ws = new WebSocket("wss://ws-feed.exchange.coinbase.com");
+      } catch(e) {
+        setTimeout(connectWs, wsBackoff);
+        wsBackoff = Math.min(30000, wsBackoff * 2);
+        return;
+      }
+      ws.onopen = () => {
+        wsBackoff = 1000;
+        ws.send(JSON.stringify({
+          type: "subscribe",
+          product_ids: COINS.map(c => c.product),
+          channels: ["ticker"]
+        }));
+      };
+      ws.onmessage = (ev) => {
+        let m;
+        try { m = JSON.parse(ev.data); } catch(e) { return; }
+        if (!m || m.type !== "ticker") return;
+        const sym = BY_PRODUCT[m.product_id];
+        if (!sym) return;
+        const price = Number(m.price);
+        if (!isFinite(price) || price <= 0) return;
+        const st = state[sym];
+        const prev = st.cbPrice;
+        st.cbPrice = price;
+        st.cbTs = Date.now();
+        // Render at most every 250 ms per coin, and immediately
+        // whenever the tick crosses the flip line.
+        const line = flipLine(sym);
+        const crossed = line !== null && line !== undefined
+          && prev !== null && ((prev >= line) !== (price >= line));
+        if (crossed || Date.now() - (lastRenderAt[sym] || 0) >= 250){
+          render(sym);
+        }
+      };
+      const retry = () => {
+        setTimeout(connectWs, wsBackoff);
+        wsBackoff = Math.min(30000, wsBackoff * 2);
+        refreshAll(); // REST covers the gap
+      };
+      ws.onclose = retry;
+      ws.onerror = () => { try { ws.close(); } catch(e) {} };
+    }
+    // ---- Stale flag: no fresh live price for 45 seconds ----
+    setInterval(() => {
+      COINS.forEach(c => {
+        const card = document.getElementById("cs-" + c.sym);
+        if (!card) return;
+        if (!card.classList.contains("up")
+            && !card.classList.contains("down")) return;
+        const fresh = relayIndexFresh(c.sym)
+          || (Date.now() - state[c.sym].cbTs) <= 45000;
+        card.classList.toggle("stale", !fresh);
+      });
+    }, 5000);
     tickCountdown();
     setInterval(tickCountdown, 1000);
+    fetchRelay();
+    setInterval(fetchRelay, 3000);
     refreshAll();
-    setInterval(refreshAll, 20000);
+    setInterval(refreshAll, 60000);
+    connectWs();
   })();
 </script>
 </body>
