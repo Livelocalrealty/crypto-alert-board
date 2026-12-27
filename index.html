@@ -151,6 +151,12 @@
   .kchart-call.up{color:var(--green)} .kchart-call.down{color:var(--red)}
   .kchart-meta{font-family:"JetBrains Mono",monospace;font-size:11px;color:var(--muted2);line-height:1.5}
   .tv-card{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);padding:10px;overflow:hidden}
+  .tv-coins{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px}
+  .tv-coin{appearance:none;font-family:"JetBrains Mono",monospace;font-size:13px;font-weight:700;padding:8px 13px;border-radius:999px;background:var(--panel2);border:1px solid var(--line);color:var(--muted);cursor:pointer}
+  .tv-coin:active{transform:scale(.97)}
+  .tv-coin.on{border-color:var(--green);color:var(--green);background:var(--green-dim)}
+  #tv-chart{width:100%;height:max(480px,min(640px,78vh))}
+  @media(max-width:700px){#tv-chart{height:max(520px,min(82vh,720px))}}
   footer{margin-top:26px;padding-top:16px;border-top:1px solid var(--line);color:var(--muted2);font-size:12px;line-height:1.6}
 </style>
 
@@ -180,7 +186,15 @@
 
   <div class="section-label"><h3>Coin charts · 15 min</h3><span>TradingView</span></div>
   <div class="tv-card">
-    <div id="tv-chart" class="tradingview-widget-container" style="height:520px;width:100%"></div>
+    <div class="tv-coins" id="tv-coins">
+      <button type="button" class="tv-coin on" data-symbol="COINBASE:BTCUSD">BTC</button>
+      <button type="button" class="tv-coin" data-symbol="COINBASE:ETHUSD">ETH</button>
+      <button type="button" class="tv-coin" data-symbol="COINBASE:SOLUSD">SOL</button>
+      <button type="button" class="tv-coin" data-symbol="COINBASE:XRPUSD">XRP</button>
+      <button type="button" class="tv-coin" data-symbol="BYBIT:HYPEUSDT">HYPE</button>
+      <button type="button" class="tv-coin" data-symbol="COINBASE:DOGEUSD">DOGE</button>
+    </div>
+    <div id="tv-chart" class="tradingview-widget-container"></div>
   </div>
 
   <div class="section-label"><h3>Live trader <span class="badge-live">REAL MONEY</span></h3><span id="live-count"></span></div>
@@ -891,7 +905,7 @@
         '<span class="kchart-meta">Kalshi market · block ending ' + esc(a.window_label || "") +
         " · " + esc(want.ticker) + "</span></div>" +
         '<iframe src="' + src + '" title="' + esc(want.ticker) + ' chart" loading="lazy" ' +
-        'style="width:100%;height:340px;border:none;display:block"></iframe>';
+        'style="width:100%;height:440px;border:none;display:block"></iframe>';
       const old = document.getElementById("kchart-" + coin);
       if (old) old.replaceWith(card); else list.appendChild(card);
       kalshiCharts[coin] = want.ticker;
@@ -920,13 +934,21 @@
   }
 
   // ---- TradingView coin chart (Thomas, Dec 27, 2026) ----
-  // One advanced chart under the Kalshi charts: the six traded coins
-  // on 15 minute candles with a watchlist to switch between them,
-  // loaded once at page open. Theme follows the device color scheme,
-  // like the rest of the board, and rebuilds if the scheme flips.
+  // One big advanced chart under the Kalshi charts: the six traded
+  // coins on 15 minute candles. No watchlist side panel and no
+  // drawing toolbar, so the chart itself takes the full width; our
+  // own coin chips above it switch the symbol instead. Theme follows
+  // the device color scheme, like the rest of the board, and the
+  // chart rebuilds if the scheme flips, keeping the selected coin.
   (function loadTvChart(){
     const host = document.getElementById("tv-chart");
     if (!host) return;
+    let tvSymbol = "COINBASE:BTCUSD";
+    function paintChips(){
+      document.querySelectorAll(".tv-coin").forEach(b => {
+        b.classList.toggle("on", b.getAttribute("data-symbol") === tvSymbol);
+      });
+    }
     function build(){
       const light = !!(window.matchMedia &&
         window.matchMedia("(prefers-color-scheme: light)").matches);
@@ -946,22 +968,31 @@
         details: false,
         hide_side_toolbar: true,
         hide_top_toolbar: false,
-        hide_volume: false,
+        hide_volume: true,
         interval: "15",
         locale: "en",
         save_image: false,
+        studies: [],
         style: "1",
-        symbol: "COINBASE:BTCUSD",
+        symbol: tvSymbol,
         theme: light ? "light" : "dark",
         timezone: "America/Chicago",
         backgroundColor: light ? "rgba(255, 255, 255, 1)" : "rgba(20, 24, 29, 1)",
         gridColor: light ? "rgba(226, 230, 225, 0.8)" : "rgba(36, 44, 54, 0.5)",
-        watchlist: ["COINBASE:BTCUSD", "COINBASE:ETHUSD", "COINBASE:SOLUSD",
-                    "COINBASE:XRPUSD", "COINBASE:DOGEUSD", "BYBIT:HYPEUSDT"],
         withdateranges: false
       });
       host.appendChild(s);
     }
+    document.querySelectorAll(".tv-coin").forEach(b => {
+      b.addEventListener("click", () => {
+        const sym = b.getAttribute("data-symbol");
+        if (!sym || sym === tvSymbol) return;
+        tvSymbol = sym;
+        paintChips();
+        build();
+      });
+    });
+    paintChips();
     build();
     if (window.matchMedia){
       const mq = window.matchMedia("(prefers-color-scheme: light)");
