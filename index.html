@@ -167,6 +167,9 @@
   .cs-count-label{font-size:11px;color:var(--muted);margin-top:2px}
   .cs-stale{display:none;font-size:11px;color:var(--amber);margin-top:6px;font-weight:700}
   .cs-card.stale .cs-stale{display:block}
+  .cs-dist{font-family:"JetBrains Mono",monospace;font-size:24px;font-weight:800;margin-top:10px}
+  .cs-dist-label{font-size:11px;color:var(--muted);margin-top:2px}
+  .cs-footnote{font-size:12px;color:var(--muted);margin-top:10px}
   footer{margin-top:26px;padding-top:16px;border-top:1px solid var(--line);color:var(--muted2);font-size:12px;line-height:1.6}
 </style>
 
@@ -196,13 +199,14 @@
 
   <div class="section-label"><h3>Coin status · 15 min</h3><span>current candle color · time left</span></div>
   <div class="cs-grid" id="cs-grid">
-    <div class="cs-card" id="cs-BTC"><div class="cs-coin">BTC</div><div class="cs-dotrow"><span class="cs-dot"></span><span class="cs-word">…</span></div><div class="cs-count">--:--</div><div class="cs-count-label">left in this candle</div><div class="cs-stale">stale, last known color</div></div>
-    <div class="cs-card" id="cs-ETH"><div class="cs-coin">ETH</div><div class="cs-dotrow"><span class="cs-dot"></span><span class="cs-word">…</span></div><div class="cs-count">--:--</div><div class="cs-count-label">left in this candle</div><div class="cs-stale">stale, last known color</div></div>
-    <div class="cs-card" id="cs-SOL"><div class="cs-coin">SOL</div><div class="cs-dotrow"><span class="cs-dot"></span><span class="cs-word">…</span></div><div class="cs-count">--:--</div><div class="cs-count-label">left in this candle</div><div class="cs-stale">stale, last known color</div></div>
-    <div class="cs-card" id="cs-XRP"><div class="cs-coin">XRP</div><div class="cs-dotrow"><span class="cs-dot"></span><span class="cs-word">…</span></div><div class="cs-count">--:--</div><div class="cs-count-label">left in this candle</div><div class="cs-stale">stale, last known color</div></div>
-    <div class="cs-card" id="cs-DOGE"><div class="cs-coin">DOGE</div><div class="cs-dotrow"><span class="cs-dot"></span><span class="cs-word">…</span></div><div class="cs-count">--:--</div><div class="cs-count-label">left in this candle</div><div class="cs-stale">stale, last known color</div></div>
-    <div class="cs-card" id="cs-HYPE"><div class="cs-coin">HYPE</div><div class="cs-dotrow"><span class="cs-dot"></span><span class="cs-word">…</span></div><div class="cs-count">--:--</div><div class="cs-count-label">left in this candle</div><div class="cs-stale">stale, last known color</div></div>
+    <div class="cs-card" id="cs-BTC"><div class="cs-coin">BTC</div><div class="cs-dotrow"><span class="cs-dot"></span><span class="cs-word">…</span></div><div class="cs-count">--:--</div><div class="cs-count-label">left in this candle</div><div class="cs-dist">--</div><div class="cs-dist-label">to flip</div><div class="cs-stale">stale, last known color</div></div>
+    <div class="cs-card" id="cs-ETH"><div class="cs-coin">ETH</div><div class="cs-dotrow"><span class="cs-dot"></span><span class="cs-word">…</span></div><div class="cs-count">--:--</div><div class="cs-count-label">left in this candle</div><div class="cs-dist">--</div><div class="cs-dist-label">to flip</div><div class="cs-stale">stale, last known color</div></div>
+    <div class="cs-card" id="cs-SOL"><div class="cs-coin">SOL</div><div class="cs-dotrow"><span class="cs-dot"></span><span class="cs-word">…</span></div><div class="cs-count">--:--</div><div class="cs-count-label">left in this candle</div><div class="cs-dist">--</div><div class="cs-dist-label">to flip</div><div class="cs-stale">stale, last known color</div></div>
+    <div class="cs-card" id="cs-XRP"><div class="cs-coin">XRP</div><div class="cs-dotrow"><span class="cs-dot"></span><span class="cs-word">…</span></div><div class="cs-count">--:--</div><div class="cs-count-label">left in this candle</div><div class="cs-dist">--</div><div class="cs-dist-label">to flip</div><div class="cs-stale">stale, last known color</div></div>
+    <div class="cs-card" id="cs-DOGE"><div class="cs-coin">DOGE</div><div class="cs-dotrow"><span class="cs-dot"></span><span class="cs-word">…</span></div><div class="cs-count">--:--</div><div class="cs-count-label">left in this candle</div><div class="cs-dist">--</div><div class="cs-dist-label">to flip</div><div class="cs-stale">stale, last known color</div></div>
+    <div class="cs-card" id="cs-HYPE"><div class="cs-coin">HYPE</div><div class="cs-dotrow"><span class="cs-dot"></span><span class="cs-word">…</span></div><div class="cs-count">--:--</div><div class="cs-count-label">left in this candle</div><div class="cs-dist">--</div><div class="cs-dist-label">to flip</div><div class="cs-stale">stale, last known color</div></div>
   </div>
+  <div class="cs-footnote" id="cs-footnote">Flip line: candle open</div>
 
   <div class="section-label"><h3>Live trader <span class="badge-live">REAL MONEY</span></h3><span id="live-count"></span></div>
   <div id="live-strip"></div>
@@ -941,17 +945,27 @@
   }
 
   // ---- Coin status cards (Thomas, Dec 27, 2026) ----
-  // All Thomas wants per coin: the coin, the color of its current
-  // 15 minute candle, and the time left until that candle closes.
-  // Color comes from Coinbase Exchange public candles (granularity
-  // 900): the forming candle is green when its latest price is at or
-  // above its open, red when below. Coinbase returns buckets newest
-  // first, so pick the bucket with the greatest start time rather
-  // than trusting order. The countdown is pure wall clock: candles
-  // close on quarter hours (:00/:15/:30/:45) in every timezone, so
-  // it ticks every second from the local clock and never depends on
-  // a fetch. Candle data refreshes every 20 seconds; a failed fetch
-  // keeps the last known color and flags the card stale.
+  // Per coin Thomas wants: the coin, the color of its current
+  // 15 minute candle, the time left until that candle closes, and
+  // how far the price sits from flipping color. The flip line is
+  // Kalshi's own target for the window (floor_strike, the index
+  // level the market settles against) whenever the browser can
+  // read it from Kalshi's public API: latest price at or above
+  // the target is Green (Up), below is Red (Down), and an exact
+  // tie is Green, matching how Kalshi settles a tie to Up. If the
+  // strike cannot be read (Kalshi's API only answers browsers on
+  // kalshi.com itself, so on this board it normally cannot), the
+  // coin falls back to its Coinbase candle open as the flip line;
+  // the code still tries Kalshi first every window in case that
+  // ever opens up. Price and candle open come from Coinbase
+  // Exchange public candles (granularity 900); the forming candle
+  // is the bucket with the greatest start time. The countdown is
+  // pure wall clock: candles close on quarter hours (:00/:15/:30/
+  // :45) in every timezone, so it ticks every second from the
+  // local clock and never depends on a fetch. Prices refresh
+  // every 20 seconds and the strike is fetched once per window.
+  // A failed price fetch keeps the last known color and distance
+  // on screen and flags the card stale.
   (function coinStatus(){
     const COINS = [
       { sym: "BTC",  product: "BTC-USD" },
@@ -961,15 +975,75 @@
       { sym: "DOGE", product: "DOGE-USD" },
       { sym: "HYPE", product: "HYPE-USD" }
     ];
+    const KALSHI_BASES = [
+      "https://external-api-read.kalshi.com/trade-api/v2",
+      "https://api.elections.kalshi.com/trade-api/v2"
+    ];
+    const MONTHS = ["JAN","FEB","MAR","APR","MAY","JUN","JUL","AUG","SEP","OCT","NOV","DEC"];
+    const state = {}; // sym -> { price, open, strike, strikeWindow }
+    COINS.forEach(c => { state[c.sym] = { price: null, open: null, strike: null, strikeWindow: -1 }; });
+    let strikeWindowSeen = -1;
+    let strikeFetchInFlight = false;
+
+    function windowId(now){
+      return Math.floor(now.getTime() / 900000);
+    }
+    function windowCloseDate(now){
+      return new Date((windowId(now) + 1) * 900000);
+    }
+    // Kalshi names each event for the window's CLOSE time in New
+    // York, e.g. KXBTC15M-26DEC271415; the market ticker adds -15.
+    function kalshiMarketTicker(sym, now){
+      const parts = new Intl.DateTimeFormat("en-US", {
+        timeZone: "America/New_York", year: "2-digit", month: "numeric",
+        day: "2-digit", hour: "2-digit", minute: "2-digit", hourCycle: "h23"
+      }).formatToParts(windowCloseDate(now));
+      const p = {};
+      parts.forEach(x => { p[x.type] = x.value; });
+      return "KX" + sym + "15M-" + p.year + MONTHS[Number(p.month) - 1] +
+        p.day + p.hour + p.minute + "-15";
+    }
+    function flipLine(sym, wid){
+      const st = state[sym];
+      if (st.strike !== null && st.strikeWindow === wid) return st.strike;
+      return st.open;
+    }
+    function fmtDistance(gap){
+      if (gap === null || gap === undefined || isNaN(gap)) return "--";
+      const g = Math.abs(gap);
+      if (g >= 1) return "$" + g.toLocaleString("en-US",
+        { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+      return (g * 100).toFixed(2) + "¢";
+    }
+    function render(sym){
+      const card = document.getElementById("cs-" + sym);
+      if (!card) return;
+      const st = state[sym];
+      if (st.price === null) return;
+      const line = flipLine(sym, windowId(new Date()));
+      if (line === null || line === undefined) return;
+      const up = st.price >= line; // a tie is Green, like Kalshi settling to Up
+      card.classList.toggle("up", up);
+      card.classList.toggle("down", !up);
+      card.querySelector(".cs-word").textContent = up ? "Green" : "Red";
+      card.querySelector(".cs-dist").textContent = fmtDistance(st.price - line);
+    }
+    function renderFootnote(){
+      const el = document.getElementById("cs-footnote");
+      if (!el) return;
+      const wid = windowId(new Date());
+      const allKalshi = COINS.every(c =>
+        state[c.sym].strike !== null && state[c.sym].strikeWindow === wid);
+      el.textContent = allKalshi
+        ? "Flip line: Kalshi's target for this window"
+        : "Flip line: candle open";
+    }
     function formingCandle(buckets){
       let best = null;
       for (const b of buckets){
         if (!best || b[0] > best[0]) best = b;
       }
       return best; // [time, low, high, open, close, volume]
-    }
-    function candleColor(bucket){
-      return bucket[4] >= bucket[3] ? "up" : "down";
     }
     function secondsLeft(now){
       const s = Math.floor(now.getTime() / 1000);
@@ -981,8 +1055,42 @@
       return m + ":" + String(s).padStart(2, "0");
     }
     function tickCountdown(){
-      const t = fmtCountdown(secondsLeft(new Date()));
+      const now = new Date();
+      const t = fmtCountdown(secondsLeft(now));
       document.querySelectorAll(".cs-count").forEach(el => { el.textContent = t; });
+      // A new window means a new Kalshi target: fetch strikes once.
+      const wid = windowId(now);
+      if (wid !== strikeWindowSeen){
+        strikeWindowSeen = wid;
+        fetchStrikes(wid);
+        renderFootnote();
+      }
+    }
+    async function fetchStrikeFor(c, wid){
+      const ticker = kalshiMarketTicker(c.sym, new Date());
+      for (const base of KALSHI_BASES){
+        try {
+          const r = await fetch(base + "/markets/" + ticker);
+          if (!r.ok) continue;
+          const j = await r.json();
+          const v = j && j.market ? Number(j.market.floor_strike) : NaN;
+          if (isFinite(v) && v > 0){
+            state[c.sym].strike = v;
+            state[c.sym].strikeWindow = wid;
+            render(c.sym);
+            renderFootnote();
+            return;
+          }
+        } catch(e) { /* try the next base; candle open stays the line */ }
+      }
+    }
+    function fetchStrikes(wid){
+      if (strikeFetchInFlight) return;
+      strikeFetchInFlight = true;
+      Promise.all(COINS.map(c => fetchStrikeFor(c, wid))).then(() => {
+        strikeFetchInFlight = false;
+        renderFootnote();
+      });
     }
     async function refreshCoin(c){
       const card = document.getElementById("cs-" + c.sym);
@@ -993,13 +1101,13 @@
         if (!r.ok) throw new Error("http " + r.status);
         const buckets = await r.json();
         if (!Array.isArray(buckets) || !buckets.length) throw new Error("no buckets");
-        const color = candleColor(formingCandle(buckets));
-        card.classList.toggle("up", color === "up");
-        card.classList.toggle("down", color === "down");
+        const b = formingCandle(buckets);
+        state[c.sym].open = Number(b[3]);
+        state[c.sym].price = Number(b[4]);
+        render(c.sym);
         card.classList.remove("stale");
-        card.querySelector(".cs-word").textContent = color === "up" ? "Green" : "Red";
       } catch(e) {
-        // Keep the last known color on screen; just flag it stale.
+        // Keep the last known color and distance; just flag stale.
         if (card.classList.contains("up") || card.classList.contains("down")){
           card.classList.add("stale");
         }
@@ -1011,7 +1119,6 @@
     refreshAll();
     setInterval(refreshAll, 20000);
   })();
-
 </script>
 </body>
 </html>
