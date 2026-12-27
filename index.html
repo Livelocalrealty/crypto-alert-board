@@ -145,7 +145,7 @@
   .how-card .n{font-family:"JetBrains Mono",monospace;font-size:12px;font-weight:800;width:28px;height:28px;border-radius:999px;display:grid;place-items:center;background:var(--text);color:var(--bg);margin-bottom:10px}
   .how-card h4{margin:0 0 6px;font-size:15px}
   .how-card p{margin:0;color:var(--muted);font-size:13px;line-height:1.6}
-  .kchart-card{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);padding:14px 16px;margin-bottom:12px}
+  .kchart-card{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);padding:14px 16px;margin-top:12px}
   .kchart-head{display:flex;align-items:baseline;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:10px}
   .kchart-call{font-family:"JetBrains Mono",monospace;font-weight:800;font-size:15px}
   .kchart-call.up{color:var(--green)} .kchart-call.down{color:var(--red)}
@@ -191,11 +191,6 @@
   </div>
 
   <div id="live-zone"></div>
-
-  <div id="kalshi-charts" style="display:none">
-    <div class="section-label"><h3>Live market charts</h3><span>Kalshi · this block, one per live coin</span></div>
-    <div id="kalshi-chart-list"></div>
-  </div>
 
   <div class="section-label"><h3>Coin status · 15 min</h3><span>current candle color · time left</span></div>
   <div class="cs-grid" id="cs-grid">
@@ -860,69 +855,75 @@
       '</article>';
   }
 
-  // ---- Kalshi live market charts (Thomas, Dec 27, 2026) ----
-  // One official Kalshi widget iframe per coin with a live alert in
-  // the current block, stacked under the live alert cards. The alert
-  // row's alert_key IS the Kalshi event ticker: sync_to_supabase.py
-  // keys alerts on the ledger's event_ticker and only appends a
-  // ":SIDE" suffix when one event carries two alerts, so the ticker
-  // comes straight off the row (suffix stripped) and is validated
-  // against the 15M event shape before use. Iframes are keyed by
-  // coin and only get a new src when that coin's event changes, so
-  // the 15 second refresh never reloads a chart that is still live.
-  // With no live alert the whole section hides.
-  const kalshiCharts = {};  // coin -> event ticker currently shown
+  // ---- Kalshi market chart inside each live alert (Thomas, Dec 27, 2026) ----
+  // Each live alert block carries its own coin's official Kalshi
+  // widget iframe directly under the alert details, so a coin takes
+  // two pieces of screen (its combined alert block and its status
+  // card below) instead of three. The alert row's alert_key IS the
+  // Kalshi event ticker: sync_to_supabase.py keys alerts on the
+  // ledger's event_ticker and only appends a ":SIDE" suffix when one
+  // event carries two alerts, so the ticker comes straight off the
+  // row (suffix stripped) and is validated against the 15M event
+  // shape before use. An alert whose ticker cannot be derived
+  // simply gets no chart. Chart nodes are held by coin and
+  // reattached to the freshly rendered alert block on each pass,
+  // and a chart's src is only ever set when that coin's event
+  // ticker changes, so the regular refresh never reloads a chart
+  // that is still live.
+  const kalshiChartFrames = {};  // coin -> { ticker, node } chart card currently shown
   function kalshiEventTicker(a){
     const raw = String((a && a.alert_key) || "").split(":")[0].trim().toUpperCase();
     return /^KX[A-Z]+15M-\d{2}[A-Z]{3}\d{6}$/.test(raw) ? raw : null;
   }
-  function renderKalshiCharts(live){
-    const wrap = document.getElementById("kalshi-charts");
-    const list = document.getElementById("kalshi-chart-list");
-    if (!wrap || !list) return;
-    const wanted = {};
-    (live || []).forEach(a => {
+  function buildKalshiChartCard(a, coin, ticker){
+    const dirCls = a.direction === "UP" ? "up" : "down";
+    const src = "https://widgets.kalshi.com/external-widgets/events/" + ticker +
+      "?widget_size=large&period=all&utm_medium=widget";
+    const card = document.createElement("div");
+    card.className = "kchart-card";
+    card.id = "kchart-" + coin;
+    card.innerHTML =
+      '<div class="kchart-head"><span class="kchart-call ' + dirCls + '">' +
+      esc(a.direction || "") + " on " + esc(coin) + "</span>" +
+      '<span class="kchart-meta">Kalshi market · block ending ' + esc(a.window_label || "") +
+      " · " + esc(ticker) + "</span></div>" +
+      '<iframe src="' + src + '" title="' + esc(ticker) + ' chart" loading="lazy" ' +
+      'style="width:100%;height:440px;border:none;display:block"></iframe>';
+    return card;
+  }
+  function syncAlertCharts(live){
+    const zone = document.getElementById("live-zone");
+    if (!zone) return;
+    const articles = zone.querySelectorAll("article.alert-card");
+    const used = {};
+    (live || []).forEach((a, i) => {
+      if (!a || !a.coin) return;
+      const coin = String(a.coin).toUpperCase();
+      if (used[coin]) return;  // one chart per coin, as before
       const t = kalshiEventTicker(a);
-      if (t && a.coin) wanted[String(a.coin).toUpperCase()] = { ticker: t, alert: a };
-    });
-    const coins = Object.keys(wanted);
-    if (!coins.length){
-      Object.keys(kalshiCharts).forEach(c => delete kalshiCharts[c]);
-      list.innerHTML = "";
-      wrap.style.display = "none";
-      return;
-    }
-    wrap.style.display = "";
-    Object.keys(kalshiCharts).forEach(c => {
-      if (!wanted[c]){
-        const el = document.getElementById("kchart-" + c);
-        if (el) el.remove();
-        delete kalshiCharts[c];
+      if (!t) return;  // no derivable ticker: this alert gets no chart
+      const article = articles[i];
+      if (!article) return;
+      used[coin] = true;
+      const held = kalshiChartFrames[coin];
+      if (held && held.ticker === t){
+        if (held.node.parentElement !== article) article.appendChild(held.node);
+        return;  // unchanged ticker: same node moved, never a new src
       }
+      if (held) { held.node.remove(); delete kalshiChartFrames[coin]; }
+      const card = buildKalshiChartCard(a, coin, t);
+      article.appendChild(card);
+      kalshiChartFrames[coin] = { ticker: t, node: card };
     });
-    coins.forEach(coin => {
-      const want = wanted[coin];
-      if (kalshiCharts[coin] === want.ticker) return;  // unchanged: no reload
-      const a = want.alert;
-      const dirCls = a.direction === "UP" ? "up" : "down";
-      const src = "https://widgets.kalshi.com/external-widgets/events/" + want.ticker +
-        "?widget_size=large&period=all&utm_medium=widget";
-      const card = document.createElement("div");
-      card.className = "kchart-card";
-      card.id = "kchart-" + coin;
-      card.innerHTML =
-        '<div class="kchart-head"><span class="kchart-call ' + dirCls + '">' +
-        esc(a.direction || "") + " on " + esc(coin) + "</span>" +
-        '<span class="kchart-meta">Kalshi market · block ending ' + esc(a.window_label || "") +
-        " · " + esc(want.ticker) + "</span></div>" +
-        '<iframe src="' + src + '" title="' + esc(want.ticker) + ' chart" loading="lazy" ' +
-        'style="width:100%;height:440px;border:none;display:block"></iframe>';
-      const old = document.getElementById("kchart-" + coin);
-      if (old) old.replaceWith(card); else list.appendChild(card);
-      kalshiCharts[coin] = want.ticker;
+    Object.keys(kalshiChartFrames).forEach(c => {
+      if (!used[c]){
+        kalshiChartFrames[c].node.remove();
+        delete kalshiChartFrames[c];
+      }
     });
   }
 
+  let lastLiveHTML = null;  // last live alert markup set on the zone
   function renderAlerts(rows){
     const live = rows.filter(r => r.status === "live");
     const settled = rows.filter(r => r.status !== "live");
@@ -934,14 +935,20 @@
       // space on its own: no live alert box under it, since no trade
       // alerts are being watched for until the pause ends.
       zone.innerHTML = pc;
+      lastLiveHTML = null;
     } else if (live.length){
-      zone.innerHTML = live.map((a, i) => liveCard(a, i === 0)).join("");
+      const html = live.map((a, i) => liveCard(a, i === 0)).join("");
+      // Skip the rebuild when the alert markup is unchanged, so the
+      // embedded Kalshi charts stay put on a refresh that changed
+      // nothing.
+      if (html !== lastLiveHTML){ zone.innerHTML = html; lastLiveHTML = html; }
     } else {
       zone.innerHTML = '<div class="waiting" style="margin-bottom:18px"><div class="radar">📡</div>' +
         '<p><strong>No live alert right now.</strong> Watching BTC, ETH, SOL, XRP, HYPE and DOGE around the clock. A fresh call appears here the moment it fires, no refresh needed.</p></div>';
+      lastLiveHTML = null;
     }
     if (freshAlert) chime();
-    try { renderKalshiCharts(live); } catch(e) { /* charts must never break the board */ }
+    try { syncAlertCharts(live); } catch(e) { /* charts must never break the board */ }
   }
 
   // ---- Coin status cards (Thomas, Dec 27, 2026) ----
