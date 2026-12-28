@@ -103,9 +103,18 @@
 
 <script>
   const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
-  const ORDER = ["stream","ef_trim_all","ef_trim_nobtc","ef_skip_all","prog_literal","prog_settled","prog_gentle","prog_tiered","prog_twofactor","neon_kelly","neon_breakers","neon_live_exit","neon_best_window","neon_staged","pf5_late_clean","slowscan100","slowscan300","live_current","thermostat","original","optimized","optimized2","optimized3","prob70","edge8","pm50","whisker78","window","doge","guardkalshi","secondlook_dip5","secondlook_dip5g","secondlook_low60"];
+  const ORDER = ["stream","pattern_coil","pattern_triangles","pattern_double","pattern_flag","pattern_trend","pattern_all","pattern_boost15","pattern_boost2","pattern_boost_all","ef_trim_all","ef_trim_nobtc","ef_skip_all","prog_literal","prog_settled","prog_gentle","prog_tiered","prog_twofactor","neon_kelly","neon_breakers","neon_live_exit","neon_best_window","neon_staged","pf5_late_clean","slowscan100","slowscan300","live_current","thermostat","original","optimized","optimized2","optimized3","prob70","edge8","pm50","whisker78","window","doge","guardkalshi","secondlook_dip5","secondlook_dip5g","secondlook_low60"];
   const FALLBACK = {
     stream:{label:"Streaming (shadow test)",description:"Paper only: the live Edge 8 gates on constant websocket feeds instead of the pass scan. Added Dec 25, 2026"},
+    pattern_coil:{label:"Pattern: Coil Break",description:"Pattern test: range contracts over at least 3 completed 15-minute windows (the wind-up), then a completed close breaks the coil range; the call takes the break direction for the next window. Directional calls only, paper. Added Dec 28, 2026"},
+    pattern_triangles:{label:"Pattern: Triangles",description:"Pattern test: ascending and descending triangles; a flat level tested at least twice with rising lows (or falling highs), call on the completed break through the level. Directional calls only, paper. Added Dec 28, 2026"},
+    pattern_double:{label:"Pattern: Double Top/Bottom",description:"Pattern test: double bottoms and double tops; two swing lows (or highs) within a tight tolerance with a neckline between them, call on the completed neckline break. Directional calls only, paper. Added Dec 28, 2026"},
+    pattern_flag:{label:"Pattern: Flag Continuation",description:"Pattern test: flag and pennant continuation; a strong impulse, then a tight consolidation, call in the impulse direction on a completed break out of the consolidation. Directional calls only, paper. Added Dec 28, 2026"},
+    pattern_trend:{label:"Pattern: Trend Structure",description:"Pattern test: trend structure, the baseline read; three completed 15-minute bars in a row each printing a higher high and higher low call UP (lower high and lower low call DOWN). Directional calls only, paper. Added Dec 28, 2026"},
+    pattern_all:{label:"Pattern: All Patterns",description:"Pattern test: every chart pattern call combined (coil breaks, triangles, double tops and bottoms, flag continuations, trend structure). Directional calls only, paper. Added Dec 28, 2026"},
+    pattern_boost15:{label:"Pattern: Boost 1.5x (moderate wind-up)",description:"Pattern boost model: live trades aligned with a moderate wind-up pattern call, repriced at 1.5x their actual stake (hard cap $150). Shadow model only. Added Dec 28, 2026"},
+    pattern_boost2:{label:"Pattern: Boost 2x (extreme wind-up)",description:"Pattern boost model: live trades aligned with an extreme wind-up pattern call, repriced at 2x their actual stake (hard cap $150). Shadow model only. Added Dec 28, 2026"},
+    pattern_boost_all:{label:"Pattern: Boost Combined (tiered)",description:"Pattern boost model: every pattern-aligned live trade repriced at its tier's multiplier, 1.5x moderate and 2x extreme (hard cap $150). Shadow model only. Added Dec 28, 2026"},
     ef_trim_all:{label:"Early-Fire: Trim All to $5",description:"Early-Fire test: live trades whose alert fired with 12+ minutes left, booked at $5 each. Paper only. Added Dec 28, 2026"},
     ef_trim_nobtc:{label:"Early-Fire: Trim All but BTC",description:"Early-Fire test: same early-fired trades at $5, except BTC at its live stake. Paper only. Added Dec 28, 2026"},
     ef_skip_all:{label:"Early-Fire: Skip All (reference)",description:"Early-Fire test: the same early-fired trades booked as not taken ($0). Static reference row. Paper only. Added Dec 28, 2026"},
@@ -162,7 +171,7 @@
       const desc = r.description || fb.description;
       const trades = r.trades||0, w = r.wins||0, l = r.losses||0;
       return `<tr class="${k==="real"?"real":""}">
-        <td><b class="${k.startsWith("prog_")?"red-name":(k.startsWith("ef_")?"ef-name":(k.startsWith("neon_")?"neon-name":((k==="live_current"||k==="thermostat")?"yellow-name":"")))}">${esc(label)}</b></td>
+        <td><b class="${k.startsWith("prog_")?"red-name":((k.startsWith("ef_")||k.startsWith("pattern_"))?"ef-name":(k.startsWith("neon_")?"neon-name":((k==="live_current"||k==="thermostat")?"yellow-name":"")))}">${esc(label)}</b></td>
         <td class="chg">${esc(desc)}</td>
         <td class="num">${trades}</td>
         <td class="num">${w}-${l}</td>
@@ -192,7 +201,7 @@
         </div>`;
       }).join("") : `<div class="empty">No shadow trades yet</div>`;
       return `<div class="card">
-        <h4 class="${k.startsWith("prog_")?"red-name":(k.startsWith("ef_")?"ef-name":(k.startsWith("neon_")?"neon-name":((k==="live_current"||k==="thermostat")?"yellow-name":"")))}">${esc(r.label || fb.label)}</h4>
+        <h4 class="${k.startsWith("prog_")?"red-name":((k.startsWith("ef_")||k.startsWith("pattern_"))?"ef-name":(k.startsWith("neon_")?"neon-name":((k==="live_current"||k==="thermostat")?"yellow-name":"")))}">${esc(r.label || fb.label)}</h4>
         <p class="sub">${esc(r.description || fb.description)}</p>
         <div class="rec">Record <b>${r.wins||0}-${r.losses||0}</b> · win rate <b>${pct(r.win_rate_pct)}</b> · avg cost <b>${cents(r.avg_cost_cents)}</b><br>Total P&amp;L <b>${money(r.pnl_total_dollars)}</b> · today <b>${money(r.pnl_today_dollars)}</b>${ESTIMATES[k]!=null ? `<br>Expected <b>~$${ESTIMATES[k]}/day</b> (posted Dec 3, 2026, never revised)` : ""}</div>
         ${list}
