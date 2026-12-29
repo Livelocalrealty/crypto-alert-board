@@ -73,7 +73,8 @@
   .red-name{color:#ff2d40;text-shadow:0 0 8px rgba(255,45,64,.55)}
   .neon-name{color:#39ff14;text-shadow:0 0 8px rgba(57,255,20,.65)}
   .ef-name{color:#00e5ff;text-shadow:0 0 8px rgba(0,229,255,.6)}
-  @media (prefers-color-scheme: light){.yellow-name{color:#9a7600}.ef-name{color:#007a99}}
+  .sc-name{color:#d633ff;text-shadow:0 0 8px rgba(214,51,255,.6)}
+  @media (prefers-color-scheme: light){.yellow-name{color:#9a7600}.ef-name{color:#007a99}.sc-name{color:#8e24aa}}
 </style>
 </head>
 <body>
@@ -103,8 +104,17 @@
 
 <script>
   const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
-  const ORDER = ["stream","pattern_coil","pattern_triangles","pattern_double","pattern_flag","pattern_trend","pattern_all","pattern_boost15","pattern_boost2","pattern_boost_all","ef_trim_all","ef_trim_nobtc","ef_skip_all","prog_literal","prog_settled","prog_gentle","prog_tiered","prog_twofactor","neon_kelly","neon_breakers","neon_live_exit","neon_best_window","neon_staged","pf5_late_clean","slowscan100","slowscan300","live_current","thermostat","original","optimized","optimized2","optimized3","prob70","edge8","pm50","whisker78","window","doge","guardkalshi","secondlook_dip5","secondlook_dip5g","secondlook_low60"];
+  const ORDER = ["superclaude","superclaude_live","superclaude_flat35","superclaude_table","superclaude_base","superclaude_fast","superclaude_ef","superclaude_prog","superclaude_noflag","stream","pattern_coil","pattern_triangles","pattern_double","pattern_flag","pattern_trend","pattern_all","pattern_boost15","pattern_boost2","pattern_boost_all","ef_trim_all","ef_trim_nobtc","ef_skip_all","prog_literal","prog_settled","prog_gentle","prog_tiered","prog_twofactor","neon_kelly","neon_breakers","neon_live_exit","neon_best_window","neon_staged","pf5_late_clean","slowscan100","slowscan300","live_current","thermostat","original","optimized","optimized2","optimized3","prob70","edge8","pm50","whisker78","window","doge","guardkalshi","secondlook_dip5","secondlook_dip5g","secondlook_low60"];
   const FALLBACK = {
+    superclaude:{label:"SuperClaude (meta-selector)",description:"SuperClaude: a meta-selector over the current-era sizing variants. On every live trade it picks, per context (coin x step group, step group, coin, time of day), the variant with the best recent net per $1 and books that variant's stake at the trade's actual step. Switching never resets the step. Per-trade cap $150. Paper only. Added Dec 29, 2026"},
+    superclaude_live:{label:"SuperClaude arm: Live (Claude8.1.2 as run)",description:"One of SuperClaude's variants, scored standalone on the same live trades. Paper only. Added Dec 29, 2026"},
+    superclaude_flat35:{label:"SuperClaude arm: Pure Flat $35",description:"One of SuperClaude's variants, scored standalone on the same live trades. Paper only. Added Dec 29, 2026"},
+    superclaude_table:{label:"SuperClaude arm: Two-Factor Table (Claude7)",description:"One of SuperClaude's variants, scored standalone on the same live trades. Paper only. Added Dec 29, 2026"},
+    superclaude_base:{label:"SuperClaude arm: Hybrid Base Rule (Claude8.1)",description:"One of SuperClaude's variants, scored standalone on the same live trades. Paper only. Added Dec 29, 2026"},
+    superclaude_fast:{label:"SuperClaude arm: Hybrid Fast Lane (Claude8.1.2)",description:"One of SuperClaude's variants, scored standalone on the same live trades. Paper only. Added Dec 29, 2026"},
+    superclaude_ef:{label:"SuperClaude arm: Fast Lane + Early-Fire $5",description:"One of SuperClaude's variants, scored standalone on the same live trades. Paper only. Added Dec 29, 2026"},
+    superclaude_prog:{label:"SuperClaude arm: Progressive Press",description:"One of SuperClaude's variants, scored standalone on the same live trades. Paper only. Added Dec 29, 2026"},
+    superclaude_noflag:{label:"SuperClaude arm: Fast Lane, No $150 Flag",description:"One of SuperClaude's variants, scored standalone on the same live trades. Paper only. Added Dec 29, 2026"},
     stream:{label:"Streaming (shadow test)",description:"Paper only: the live Edge 8 gates on constant websocket feeds instead of the pass scan. Added Dec 25, 2026"},
     pattern_coil:{label:"Pattern: Coil Break",description:"Pattern test: range contracts over at least 3 completed 15-minute windows (the wind-up), then a completed close breaks the coil range; the call takes the break direction for the next window. Directional calls only, paper. Added Dec 28, 2026. P&L shown is per contract at the entry ask, before fees, not a bet size."},
     pattern_triangles:{label:"Pattern: Triangles",description:"Pattern test: ascending and descending triangles; a flat level tested at least twice with rising lows (or falling highs), call on the completed break through the level. Directional calls only, paper. Added Dec 28, 2026. P&L shown is per contract at the entry ask, before fees, not a bet size."},
@@ -171,7 +181,7 @@
       const desc = r.description || fb.description;
       const trades = r.trades||0, w = r.wins||0, l = r.losses||0;
       return `<tr class="${k==="real"?"real":""}">
-        <td><b class="${k.startsWith("prog_")?"red-name":((k.startsWith("ef_")||k.startsWith("pattern_"))?"ef-name":(k.startsWith("neon_")?"neon-name":((k==="live_current"||k==="thermostat")?"yellow-name":"")))}">${esc(label)}</b></td>
+        <td><b class="${k.startsWith("superclaude")?"sc-name":(k.startsWith("prog_")?"red-name":((k.startsWith("ef_")||k.startsWith("pattern_"))?"ef-name":(k.startsWith("neon_")?"neon-name":((k==="live_current"||k==="thermostat")?"yellow-name":""))))}">${esc(label)}</b></td>
         <td class="chg">${esc(desc)}</td>
         <td class="num">${trades}</td>
         <td class="num">${w}-${l}${r.pending?` · ${r.pending} open`:''}</td>
@@ -201,7 +211,7 @@
         </div>`;
       }).join("") : `<div class="empty">No shadow trades yet</div>`;
       return `<div class="card">
-        <h4 class="${k.startsWith("prog_")?"red-name":((k.startsWith("ef_")||k.startsWith("pattern_"))?"ef-name":(k.startsWith("neon_")?"neon-name":((k==="live_current"||k==="thermostat")?"yellow-name":"")))}">${esc(r.label || fb.label)}</h4>
+        <h4 class="${k.startsWith("superclaude")?"sc-name":(k.startsWith("prog_")?"red-name":((k.startsWith("ef_")||k.startsWith("pattern_"))?"ef-name":(k.startsWith("neon_")?"neon-name":((k==="live_current"||k==="thermostat")?"yellow-name":""))))}">${esc(r.label || fb.label)}</h4>
         <p class="sub">${esc(r.description || fb.description)}</p>
         <div class="rec">Record <b>${r.wins||0}-${r.losses||0}</b> · win rate <b>${pct(r.win_rate_pct)}</b> · avg cost <b>${cents(r.avg_cost_cents)}</b><br>Total P&amp;L <b>${money(r.pnl_total_dollars)}</b> · today <b>${money(r.pnl_today_dollars)}</b>${ESTIMATES[k]!=null ? `<br>Expected <b>~$${ESTIMATES[k]}/day</b> (posted Dec 3, 2026, never revised)` : ""}</div>
         ${list}
