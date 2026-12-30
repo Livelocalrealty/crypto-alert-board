@@ -111,6 +111,12 @@
   .pause-tag{font-family:"JetBrains Mono",monospace;font-size:12px;font-weight:800;letter-spacing:.14em;color:var(--amber);margin-bottom:8px}
   .pause-reason{font-size:17px;font-weight:700;line-height:1.45}
   .pause-until{margin-top:8px;color:var(--muted);font-size:13.5px;line-height:1.55}
+  .open-trade-card{border-radius:20px;padding:18px;border:1px solid var(--line);background:var(--panel);overflow:hidden}
+  .open-trade-card.down{border-color:#4a2228;background:linear-gradient(180deg,var(--red-dim),var(--panel) 58%)}
+  .open-trade-card.up{border-color:#174d38;background:linear-gradient(180deg,var(--green-dim),var(--panel) 58%)}
+  .open-trade-tag{display:inline-flex;align-items:center;gap:8px;font-family:"JetBrains Mono",monospace;font-size:11px;font-weight:800;letter-spacing:.14em;color:var(--green);margin-bottom:12px}
+  .open-trade-card .direction{font-size:clamp(30px,7vw,44px)}
+  .flag-badge{font-family:"JetBrains Mono",monospace;font-size:10px;letter-spacing:.12em;font-weight:800;padding:5px 7px;border-radius:999px;background:var(--amber);color:#111;vertical-align:middle}
   .trade-card{margin-bottom:18px;background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);padding:16px;display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap}
   .trade-card .label{font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:var(--muted);font-weight:700}
   .trade-note{margin-top:6px;color:var(--muted);font-size:13px;line-height:1.55;max-width:520px}
@@ -349,6 +355,7 @@
       if (!s) return;
       snapData = s;
       if (s.state) { window._pause = s.state; renderRecord(s.state); renderTrading(s.state); loadEras(s.state); }
+      window._liveExec = Array.isArray(s.liveExec) ? s.liveExec : [];
       if (s.alerts) renderAlerts(s.alerts);
       try { renderDemo(s.demoState || null, s.demoExec || []); } catch (e) {}
       try { renderLive(s.liveState || null, s.liveExec || []); } catch (e) {}
@@ -377,6 +384,9 @@
     ]);
     snapData.liveState = st.data || null; snapData.liveExec = ex.data || []; saveSnap();
     try { renderLive(st.data || null, ex.data || []); } catch (e) {}
+    // The top zone's open-trade cards read these same rows, so a
+    // trade landing (or settling) refreshes the top right away too.
+    try { if (snapData.alerts) renderAlerts(snapData.alerts); } catch (e) {}
   }
   function loadAll(){
     loadCore(); loadAlertsPart(); loadDemoPart(); loadLivePart();
@@ -489,6 +499,7 @@
     const count = document.getElementById("live-count");
     if (!strip || !list) return;
     rows = Array.isArray(rows) ? rows : [];
+    window._liveExec = rows;
     const taken = s ? Number(s.trades_taken || 0) : 0;
     if (count) count.textContent = taken ? taken + (taken === 1 ? " trade" : " trades") : "";
     if (!s){
@@ -855,6 +866,64 @@
       '</article>';
   }
 
+  // ---- Open live trade cards (Thomas, Dec 30, 2026) ----
+  // A trade can be open while alerts are paused: the Claude8.1
+  // pause override still places a window's Breakers flag pick
+  // during a chop pause. The pause card used to take the whole top
+  // zone on its own, so that one live trade was invisible up top
+  // until it settled. Now any open live trade (a live_executions
+  // row not settled yet: status filled, or open while a resting
+  // order still works) gets its own card in the top zone, right
+  // under the pause card when one is showing. The rows ride along
+  // with the live trader section's fetch (window._liveExec), most
+  // recent first, exactly as that fetch orders them. The countdown
+  // is pure wall clock to the block's end, ticked once a second
+  // like the coin status cards, and the card clears on the next
+  // board refresh after the trade settles.
+  function openLiveTrades(){
+    const rows = Array.isArray(window._liveExec) ? window._liveExec : [];
+    return rows.filter(r => r && (r.status === "filled" || r.status === "open"));
+  }
+  function openTradeCard(r){
+    const dirCls = r.direction === "UP" ? "up" : "down";
+    const end = r.window_end_utc ? new Date(r.window_end_utc) : null;
+    const endOk = end && !isNaN(end);
+    const endTxt = endOk
+      ? end.toLocaleString("en-US",{timeZone:"America/Chicago", hour:"numeric", minute:"2-digit"}) + " CT"
+      : "this block";
+    const badges = (r.breakers_flag ? ' <span class="flag-badge">⚑ BREAKERS FLAG</span>' : "") +
+      (r.pause_override ? ' <span class="flag-badge">⏸ PLACED DURING PAUSE · OVERRIDE</span>' : "");
+    const working = r.status === "open";
+    const stakeTxt = working ? "Working" : fmtMoney(Number(r.stake_cents || 0) / 100);
+    const filled = r.fill_price_cents != null && Number(r.contracts) > 0;
+    const fillTxt = filled ? Number(r.fill_price_cents) + "¢" : "not filled yet";
+    return '<article class="open-trade-card ' + dirCls + '" style="margin-bottom:18px">' +
+      '<div class="open-trade-tag"><span class="live-dot" aria-hidden="true"></span> IN A TRADE NOW · LIVE POSITION OPEN</div>' +
+      '<div class="alert-head"><div><div class="direction">' + esc(r.direction || "") + ' on ' + esc(r.coin || "") + '</div>' +
+      '<div class="asset">15 min block ending ' + esc(endTxt) + ' · Kalshi live trader' + badges + '</div></div>' +
+      (endOk ? '<div class="time-pill ot-count" data-end-ms="' + end.getTime() + '">⏱ …</div>' : "") +
+      '</div>' +
+      '<div class="grid3">' +
+        '<div class="metric"><label>Stake in</label><b>' + esc(stakeTxt) + '</b><small>' +
+          (working ? "Resting order still working, nothing filled yet" : "Real money in this trade") + '</small></div>' +
+        '<div class="metric"><label>Filled at</label><b>' + esc(fillTxt) + '</b><small>' +
+          (Number(r.contracts) > 0 ? Number(r.contracts) + (Number(r.contracts) === 1 ? " contract" : " contracts") : "No contracts yet") + '</small></div>' +
+        '<div class="metric"><label>Block ends</label><b>' + esc(endTxt) + '</b><small>Settles on the final minute average</small></div>' +
+      '</div>' +
+      '</article>';
+  }
+  function tickOpenTradeCounts(){
+    document.querySelectorAll(".ot-count").forEach(el => {
+      const endMs = Number(el.getAttribute("data-end-ms"));
+      if (!endMs) return;
+      const left = Math.round((endMs - Date.now()) / 1000);
+      if (left <= 0){ el.textContent = "⏱ SETTLING NOW"; return; }
+      const m = Math.floor(left / 60), s = left % 60;
+      el.textContent = "⏱ " + m + ":" + (s < 10 ? "0" : "") + s + " LEFT";
+    });
+  }
+  setInterval(tickOpenTradeCounts, 1000);
+
   // ---- Kalshi market chart inside each live alert (Thomas, Dec 27, 2026) ----
   // Each live alert block carries its own coin's official Kalshi
   // widget iframe directly under the alert details, so a coin takes
@@ -930,11 +999,16 @@
     const freshAlert = !firstRender && live.some(a => !seenLive.has(a.alert_key));
     const zone = document.getElementById("live-zone");
     const pc = pauseCard();
+    const openTrades = openLiveTrades();
     if (pc){
-      // During a stoppage the pause card takes the whole live-alert
-      // space on its own: no live alert box under it, since no trade
-      // alerts are being watched for until the pause ends.
-      zone.innerHTML = pc;
+      // During a stoppage the pause card leads the live-alert
+      // space, but it no longer takes the space on its own: a
+      // Claude8.1 pause override can still place a flag trade
+      // during the pause, and that open trade gets its card right
+      // under the pause card (Thomas, Dec 30, 2026) instead of
+      // staying hidden until it settles. Ordinary live alerts stay
+      // hidden during a pause, exactly as before.
+      zone.innerHTML = pc + openTrades.map(openTradeCard).join("");
       lastLiveHTML = null;
     } else if (live.length){
       const html = live.map((a, i) => liveCard(a, i === 0)).join("");
@@ -942,6 +1016,12 @@
       // embedded Kalshi charts stay put on a refresh that changed
       // nothing.
       if (html !== lastLiveHTML){ zone.innerHTML = html; lastLiveHTML = html; }
+    } else if (openTrades.length){
+      // No live alert on the board but a live trade is still open
+      // (its alert already rolled off the live list): show the
+      // trade rather than the waiting card.
+      zone.innerHTML = openTrades.map(openTradeCard).join("");
+      lastLiveHTML = null;
     } else {
       zone.innerHTML = '<div class="waiting" style="margin-bottom:18px"><div class="radar">📡</div>' +
         '<p><strong>No live alert right now.</strong> Watching BTC, ETH, SOL, XRP, HYPE and DOGE around the clock. A fresh call appears here the moment it fires, no refresh needed.</p></div>';
@@ -949,6 +1029,7 @@
     }
     if (freshAlert) chime();
     try { syncAlertCharts(live); } catch(e) { /* charts must never break the board */ }
+    try { tickOpenTradeCounts(); } catch(e) { /* countdowns tick on their own interval too */ }
   }
 
   // ---- Coin status cards (Thomas, Dec 27, 2026) ----
