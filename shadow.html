@@ -76,7 +76,8 @@
   .sc-name{color:#d633ff;text-shadow:0 0 8px rgba(214,51,255,.6)}
   .unleashed-name{color:#ff7b00;font-weight:900;letter-spacing:.03em;text-shadow:0 0 10px rgba(255,123,0,.7)}
   .unleashed2-name{color:#ff2e88;font-weight:900;letter-spacing:.03em;text-shadow:0 0 10px rgba(255,46,136,.7)}
-  @media (prefers-color-scheme: light){.yellow-name{color:#9a7600}.ef-name{color:#007a99}.sc-name{color:#8e24aa}.unleashed-name{color:#e65100}.unleashed2-name{color:#c2185b}}
+  .inverse-name{color:#04141a;background:#00e5ff;font-weight:900;letter-spacing:.03em;padding:1px 7px;border-radius:6px;box-shadow:0 0 10px rgba(0,229,255,.55)}
+  @media (prefers-color-scheme: light){.yellow-name{color:#9a7600}.ef-name{color:#007a99}.sc-name{color:#8e24aa}.unleashed-name{color:#e65100}.unleashed2-name{color:#c2185b}.inverse-name{color:#ffffff;background:#007a99;box-shadow:0 0 8px rgba(0,122,153,.4)}}
 </style>
 </head>
 <body>
@@ -106,7 +107,7 @@
 
 <script>
   const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
-  const ORDER = ["superclaude","superclaude_full","superclaude_alt","superclaude_unleashed","superclaude_unleashed2","superclaude_live","superclaude_flat35","superclaude_table","superclaude_base","superclaude_fast","superclaude_ef","superclaude_prog","superclaude_noflag","stream","pattern_coil","pattern_triangles","pattern_double","pattern_flag","pattern_trend","pattern_all","pattern_boost15","pattern_boost2","pattern_boost_all","ef_trim_all","ef_trim_nobtc","ef_skip_all","prog_literal","prog_settled","prog_gentle","prog_tiered","prog_twofactor","neon_kelly","neon_breakers","neon_live_exit","neon_best_window","neon_staged","pf5_late_clean","slowscan100","slowscan300","live_current","thermostat","original","optimized","optimized2","optimized3","prob70","edge8","pm50","whisker78","window","doge","guardkalshi","secondlook_dip5","secondlook_dip5g","secondlook_low60"];
+  const ORDER = ["superclaude","superclaude_full","superclaude_alt","superclaude_unleashed","superclaude_unleashed2","superclaude_live","superclaude_flat35","superclaude_table","superclaude_base","superclaude_fast","superclaude_ef","superclaude_prog","superclaude_noflag","stream","pattern_coil","pattern_triangles","pattern_double","pattern_flag","pattern_trend","pattern_all","pattern_inverse","pattern_boost15","pattern_boost2","pattern_boost_all","ef_trim_all","ef_trim_nobtc","ef_skip_all","prog_literal","prog_settled","prog_gentle","prog_tiered","prog_twofactor","neon_kelly","neon_breakers","neon_live_exit","neon_best_window","neon_staged","pf5_late_clean","slowscan100","slowscan300","live_current","thermostat","original","optimized","optimized2","optimized3","prob70","edge8","pm50","whisker78","window","doge","guardkalshi","secondlook_dip5","secondlook_dip5g","secondlook_low60"];
   const FALLBACK = {
     superclaude:{label:"SuperClaude (meta-selector)",description:"SuperClaude: a meta-selector over the current-era sizing variants. On every live trade it picks, per context (coin x step group, step group, coin, time of day), the variant with the best recent net per $1 and books that variant's stake at the trade's actual step. Switching never resets the step. Per-trade cap $150. Paper only. Added Dec 29, 2026"},
     superclaude_full:{label:"SuperClaude (full-system)",description:"SuperClaude full-system book: every shadow system keeps its own ladder state, advanced on all of its calls whether followed or not, so a switch picks a system up at its own current step. Each window this book follows the best-ranked eligible system that actually fired, with followed calls booked at most $150 of stake. Paper only. Added Dec 29, 2026"},
@@ -128,6 +129,7 @@
     pattern_flag:{label:"Pattern: Flag Continuation",description:"Pattern test: flag and pennant continuation; a strong impulse, then a tight consolidation, call in the impulse direction on a completed break out of the consolidation. Directional calls only, paper. Added Dec 28, 2026. P&L shown is per contract at the entry ask, before fees, not a bet size."},
     pattern_trend:{label:"Pattern: Trend Structure",description:"Pattern test: trend structure, the baseline read; three completed 15-minute bars in a row each printing a higher high and higher low call UP (lower high and lower low call DOWN). Directional calls only, paper. Added Dec 28, 2026. P&L shown is per contract at the entry ask, before fees, not a bet size."},
     pattern_all:{label:"Pattern: All Patterns",description:"Pattern test: every chart pattern call combined (coil breaks, triangles, double tops and bottoms, flag continuations, trend structure). Directional calls only, paper. Added Dec 28, 2026. P&L shown is per contract at the entry ask, before fees, not a bet size."},
+    pattern_inverse:{label:"Pattern: Inverse (all calls flipped)",description:"Pattern test, flipped: every chart pattern call booked on the opposite side of the same target window, at the opposite side's actual ask recorded at call time. Directional calls only, paper. Added Dec 30, 2026. P&L shown is per contract NET of Kalshi fees, unlike the other pattern rows, which are before fees. Forward only from Dec 30, 2026: earlier calls stored no opposite-side ask, so they are excluded rather than repriced."},
     pattern_boost15:{label:"Pattern: Boost 1.5x (moderate wind-up)",description:"Pattern boost model: live trades aligned with a moderate wind-up pattern call, repriced at 1.5x their actual stake (hard cap $150). Shadow model only. Added Dec 28, 2026"},
     pattern_boost2:{label:"Pattern: Boost 2x (extreme wind-up)",description:"Pattern boost model: live trades aligned with an extreme wind-up pattern call, repriced at 2x their actual stake (hard cap $150). Shadow model only. Added Dec 28, 2026"},
     pattern_boost_all:{label:"Pattern: Boost Combined (tiered)",description:"Pattern boost model: every pattern-aligned live trade repriced at its tier's multiplier, 1.5x moderate and 2x extreme (hard cap $150). Shadow model only. Added Dec 28, 2026"},
@@ -187,7 +189,7 @@
       const desc = r.description || fb.description;
       const trades = r.trades||0, w = r.wins||0, l = r.losses||0;
       return `<tr class="${k==="real"?"real":""}">
-        <td><b class="${k==="superclaude_unleashed2"?"unleashed2-name":(k==="superclaude_unleashed"?"unleashed-name":(k.startsWith("superclaude")?"sc-name":(k.startsWith("prog_")?"red-name":((k.startsWith("ef_")||k.startsWith("pattern_"))?"ef-name":(k.startsWith("neon_")?"neon-name":((k==="live_current"||k==="thermostat")?"yellow-name":""))))))}">${esc(label)}</b></td>
+        <td><b class="${k==="superclaude_unleashed2"?"unleashed2-name":(k==="superclaude_unleashed"?"unleashed-name":(k.startsWith("superclaude")?"sc-name":(k.startsWith("prog_")?"red-name":(k==="pattern_inverse"?"inverse-name":((k.startsWith("ef_")||k.startsWith("pattern_"))?"ef-name":(k.startsWith("neon_")?"neon-name":((k==="live_current"||k==="thermostat")?"yellow-name":"")))))))}">${esc(label)}</b></td>
         <td class="chg">${esc(desc)}</td>
         <td class="num">${trades}</td>
         <td class="num">${w}-${l}${r.pending?` · ${r.pending} open`:''}</td>
@@ -217,7 +219,7 @@
         </div>`;
       }).join("") : `<div class="empty">No shadow trades yet</div>`;
       return `<div class="card">
-        <h4 class="${k==="superclaude_unleashed2"?"unleashed2-name":(k==="superclaude_unleashed"?"unleashed-name":(k.startsWith("superclaude")?"sc-name":(k.startsWith("prog_")?"red-name":((k.startsWith("ef_")||k.startsWith("pattern_"))?"ef-name":(k.startsWith("neon_")?"neon-name":((k==="live_current"||k==="thermostat")?"yellow-name":""))))))}">${esc(r.label || fb.label)}</h4>
+        <h4 class="${k==="superclaude_unleashed2"?"unleashed2-name":(k==="superclaude_unleashed"?"unleashed-name":(k.startsWith("superclaude")?"sc-name":(k.startsWith("prog_")?"red-name":(k==="pattern_inverse"?"inverse-name":((k.startsWith("ef_")||k.startsWith("pattern_"))?"ef-name":(k.startsWith("neon_")?"neon-name":((k==="live_current"||k==="thermostat")?"yellow-name":"")))))))}">${esc(r.label || fb.label)}</h4>
         <p class="sub">${esc(r.description || fb.description)}</p>
         <div class="rec">Record <b>${r.wins||0}-${r.losses||0}</b> · win rate <b>${pct(r.win_rate_pct)}</b> · avg cost <b>${cents(r.avg_cost_cents)}</b><br>Total P&amp;L <b>${money(r.pnl_total_dollars)}</b> · today <b>${money(r.pnl_today_dollars)}</b>${ESTIMATES[k]!=null ? `<br>Expected <b>~$${ESTIMATES[k]}/day</b> (posted Dec 3, 2026, never revised)` : ""}</div>
         ${list}
