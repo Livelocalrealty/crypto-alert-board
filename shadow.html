@@ -79,7 +79,15 @@
   .unleashed-name{color:#ff7b00;font-weight:900;letter-spacing:.03em;text-shadow:0 0 10px rgba(255,123,0,.7)}
   .unleashed2-name{color:#ff2e88;font-weight:900;letter-spacing:.03em;text-shadow:0 0 10px rgba(255,46,136,.7)}
   .inverse-name{color:#04141a;background:#00e5ff;font-weight:900;letter-spacing:.03em;padding:1px 7px;border-radius:6px;box-shadow:0 0 10px rgba(0,229,255,.55)}
-  @media (prefers-color-scheme: light){.yellow-name{color:#9a7600}.ef-name{color:#007a99}.sc-name{color:#8e24aa}.full2-name{color:#5e35b1;text-decoration-color:rgba(94,53,177,.7)}.gov-name{color:#1565c0}.unleashed-name{color:#e65100}.unleashed2-name{color:#c2185b}.inverse-name{color:#ffffff;background:#007a99;box-shadow:0 0 8px rgba(0,122,153,.4)}}
+  .alt2-name{color:#d633ff;font-weight:900;letter-spacing:.02em;text-decoration:underline dotted rgba(214,51,255,.85) 2px;text-underline-offset:3px;text-shadow:0 0 8px rgba(214,51,255,.6)}
+  /* Shared PnL coloring (Thomas, Dec 31, 2026): every PnL value on
+     every row uses these three classes by sign, applied through the
+     single pnlCls() helper in the renderer. Positive green,
+     negative red, zero or missing in the normal muted text color. */
+  .pnl-pos{color:var(--green)}
+  .pnl-neg{color:var(--red)}
+  .pnl-zero{color:var(--muted)}
+  @media (prefers-color-scheme: light){.yellow-name{color:#9a7600}.ef-name{color:#007a99}.sc-name{color:#8e24aa}.full2-name{color:#5e35b1;text-decoration-color:rgba(94,53,177,.7)}.gov-name{color:#1565c0}.unleashed-name{color:#e65100}.unleashed2-name{color:#c2185b}.inverse-name{color:#ffffff;background:#007a99;box-shadow:0 0 8px rgba(0,122,153,.4)}.alt2-name{color:#8e24aa;text-decoration-color:rgba(142,36,170,.7)}.pnl-pos{color:#0b8a5f}.pnl-neg{color:#d61f2c}}
 </style>
 </head>
 <body>
@@ -109,12 +117,23 @@
 
 <script>
   const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
-  const ORDER = ["superclaude","superclaude_full","superclaude_full2","superclaude_alt","superclaude_unleashed","superclaude_unleashed2","superclaude_live","superclaude_flat35","superclaude_table","superclaude_base","superclaude_fast","superclaude_ef","superclaude_prog","superclaude_noflag","governor","stream","pattern_coil","pattern_triangles","pattern_double","pattern_flag","pattern_trend","pattern_all","pattern_inverse","pattern_boost15","pattern_boost2","pattern_boost_all","ef_trim_all","ef_trim_nobtc","ef_skip_all","prog_literal","prog_settled","prog_gentle","prog_tiered","prog_twofactor","neon_kelly","neon_breakers","neon_live_exit","neon_best_window","neon_staged","pf5_late_clean","slowscan100","slowscan300","live_current","thermostat","original","optimized","optimized2","optimized3","prob70","edge8","pm50","whisker78","window","doge","guardkalshi","secondlook_dip5","secondlook_dip5g","secondlook_low60"];
+  const ORDER = ["superclaude","superclaude_full","superclaude_full2","superclaude_alt","superclaude_alt2","superclaude_confluence_big","superclaude_confluence_all","superclaude_confluence_ref","superclaude_unleashed","superclaude_unleashed2","superclaude_live","superclaude_flat35","superclaude_table","superclaude_base","superclaude_fast","superclaude_ef","superclaude_prog","superclaude_noflag","superclaude_live_t3","superclaude_live_f1","superclaude_live_t3f1","superclaude_live_dogecut","governor","governor_gatelab","governor_tick","governor_cross","stream","pattern_coil","pattern_triangles","pattern_double","pattern_flag","pattern_trend","pattern_all","pattern_inverse","pattern_boost15","pattern_boost2","pattern_boost_all","ef_trim_all","ef_trim_nobtc","ef_skip_all","prog_literal","prog_settled","prog_gentle","prog_tiered","prog_twofactor","neon_kelly","neon_breakers","neon_live_exit","neon_best_window","neon_staged","pf5_late_clean","slowscan100","slowscan300","live_current","thermostat","original","optimized","optimized2","optimized3","prob70","edge8","pm50","whisker78","window","doge","guardkalshi","secondlook_dip5","secondlook_dip5g","secondlook_low60"];
   const FALLBACK = {
     superclaude:{label:"SuperClaude (meta-selector)",description:"SuperClaude: a meta-selector over the current-era sizing variants. On every live trade it picks, per context (coin x step group, step group, coin, time of day), the variant with the best recent net per $1 and books that variant's stake at the trade's actual step. Switching never resets the step. Per-trade cap $150. Paper only. Added Dec 29, 2026"},
     superclaude_full:{label:"SuperClaude (full-system)",description:"SuperClaude full-system book: every shadow system keeps its own ladder state, advanced on all of its calls whether followed or not, so a switch picks a system up at its own current step. Each window this book follows the best-ranked eligible system that actually fired, with followed calls booked at most $150 of stake. Paper only. Added Dec 29, 2026"},
     superclaude_full2:{label:"SuperClaude Full 2",description:"SuperClaude Full 2: the full-system book with a learning exit layer (Thomas, Dec 31, 2026). Same followed calls at the same stakes as SuperClaude (full-system); on each followed trade it may sell partway instead of riding to settlement. Seven exit policies (ride, sell at 90c, 85c or 95c, sell half at 90c, sell at 90c only on $100+ stakes, sell at 90c only on 75c+ entries) are scored on every followed trade and the booked decision follows the current leader. Paper only. Added Dec 31, 2026"},
     superclaude_alt:{label:"SuperClaude Alt",description:"SuperClaude Alt: the dynamic version of SuperClaude. Instead of picking one sizing variant per trade, Alt computes a continuous stake: each variant is weighted by the positive part of its shrunk net per $1 in the trade's context (coin, step group, time of day), with a small floor weight on Live, and Alt stakes the weighted average of the variants' stakes, clamped to $5 to $150 and rounded to the nearest $5. Paper only. Added Dec 29, 2026"},
+    superclaude_alt2:{label:"SuperClaude Alt 2",description:"SuperClaude Alt 2: SuperClaude Alt with a learning exit layer (Thomas, Dec 31, 2026). Same blended stake as Alt on every trade; on each trade it may sell partway instead of riding to settlement, choosing among 7 exit policies (ride, sell at 90c, 85c or 95c, sell half at 90c, sell at 90c only on $100+ stakes, sell at 90c only on 75c+ entries) by which policy leads on causal scoring. Paper only. Added Dec 31, 2026"},
+    superclaude_confluence_big:{label:"Confluence: Big Bet (best asset)",description:"Confluence: when independent witnesses align on one alert (pattern and Unleashed2 anatomy passing outright, at least 3 of the field, inverse, Governor, Gate Lab and Unleashed witnesses passing, none failing), bet $300 flat (Thomas's set number) on the best asset only, one bet per 15-minute window, chosen by the coin's causal record. Forward only. Paper only. Added Dec 31, 2026"},
+    superclaude_confluence_all:{label:"Confluence: All Aligned",description:"Confluence: every aligned event at $300 flat (Thomas's set number), no one-per-window selection, the comparison that prices the best-asset selection in the Big Bet book. Forward only. Paper only. Added Dec 31, 2026"},
+    superclaude_confluence_ref:{label:"Confluence: Reference (live stake)",description:"Confluence: every aligned event at live's own stake for that alert, the selection-only reference that separates whether the picks were good from whether the $300 stake was good. Forward only. Paper only. Added Dec 31, 2026"},
+    superclaude_live_t3:{label:"SuperClaude arm: Live, Tail $5",description:"SuperClaude priced-fix arm (Thomas, Dec 31, 2026): exactly Live sizing except tail trades (position beyond the boundary) stake $5 flat. Paper only. Added Dec 31, 2026"},
+    superclaude_live_f1:{label:"SuperClaude arm: Live, DOGE Flag at Ordinary",description:"SuperClaude priced-fix arm (Thomas, Dec 31, 2026): exactly Live sizing except DOGE flagged trades stake their ordinary sizing instead of $150. Paper only. Added Dec 31, 2026"},
+    superclaude_live_t3f1:{label:"SuperClaude arm: Live, Tail $5 + DOGE Flag Fix",description:"SuperClaude priced-fix arm (Thomas, Dec 31, 2026): both priced fixes together, tail trades at $5 flat and DOGE flagged trades at ordinary sizing; everything else exactly Live. Paper only. Added Dec 31, 2026"},
+    superclaude_live_dogecut:{label:"SuperClaude arm: Live, Unflagged DOGE $5",description:"SuperClaude priced-fix arm (Thomas, Dec 31, 2026): exactly Live sizing except unflagged DOGE trades stake $5 at every position. Paper only. Added Dec 31, 2026"},
+    governor_gatelab:{label:"Governor: Gate Lab",description:"Governor: Gate Lab (Thomas, Dec 31, 2026). Learns which alerts are worth taking at all: a population of gate policies (probability bars, Polymarket floors, whisker, price bands, minutes-left bands, DOGE gates, a pattern-inverse gate, and pairs) each takes or skips every alert at live's stake, scored causally, and the booked decision follows the leading gate. Paper only. Added Dec 31, 2026"},
+    governor_tick:{label:"Governor: Tick-Level",description:"Governor: Tick-Level (Thomas, Dec 31, 2026). The Governor's timing decisions at tick resolution from the tick recorder's data: enter now at the first tick, wait for a 5c pullback, or confirm over the first 2 minutes, crossed with ride or a 90c tick exit, learned causally. Forward only. Paper only. Added Dec 31, 2026"},
+    governor_cross:{label:"Governor x Unleashed",description:"Governor x Unleashed (Thomas, Dec 31, 2026). Unleashed decides whether to trade and how much; the Governor's leading entry and management policies then decide when to enter and how to manage it, at Unleashed's stake. An Unleashed skip books a skip. Forward only. Paper only. Added Dec 31, 2026"},
     superclaude_unleashed:{label:"SuperClaude Unleashed",description:"SuperClaude Unleashed: the free version (Thomas, Dec 30, 2026). On every live trade it decides whether to play at all and how much: it may skip the trade entirely ($0) or stake $5 to $250 in $5 steps (the $250 cap is Unleashed alone). It estimates expected net per $1 from scored contexts keyed on coin and ask-price bucket, reads a regime state (streak, recent net per $1, chop measure) from prior settled trades only, raises its bet bar in chop or on a losing streak, eases it in a clean trend, and scales stakes by regime and by how much history backs the estimate. Paper only. Added Dec 30, 2026"},
     superclaude_unleashed2:{label:"SuperClaude Unleashed2",description:"SuperClaude Unleashed2: the anatomy model (Thomas, Dec 30, 2026). It studies the anatomy of winning and losing picks (coin, side, price bucket, headline, minutes left, whisker, position group, time of day, news, regime) and backward-engineers what separates them, betting only when a pick’s traits have historically looked like winners, up to $250, skipping the rest. Paper only. Added Dec 30, 2026"},
     superclaude_live:{label:"SuperClaude arm: Live (Claude8.1.2 as run)",description:"One of SuperClaude's variants, scored standalone on the same live trades. Paper only. Added Dec 29, 2026"},
@@ -176,8 +195,12 @@
   function cents(v){ return v==null ? "n/a" : Math.round(v) + "c"; }
   function money(v){ if(v==null) return "-"; const n = Number(v); return (n<0 ? "-$" : "+$") + Math.abs(n).toFixed(2); }
 
+  // The one shared PnL coloring rule for the whole board:
+  // positive green, negative red, zero or missing muted.
+  function pnlCls(v){ if(v==null) return "pnl-zero"; const n = Number(v); return n>0 ? "pnl-pos" : (n<0 ? "pnl-neg" : "pnl-zero"); }
   function nameClass(k){
-    if(k==="governor") return "gov-name";
+    if(k.startsWith("governor")) return "gov-name";
+    if(k==="superclaude_alt2") return "alt2-name";
     if(k==="superclaude_full2") return "full2-name";
     if(k==="superclaude_unleashed2") return "unleashed2-name";
     if(k==="superclaude_unleashed") return "unleashed-name";
@@ -212,8 +235,8 @@
         <td class="num">${w}-${l}${r.pending?` · ${r.pending} open`:''}</td>
         <td class="num">${pct(r.win_rate_pct)}</td>
         <td class="num">${cents(r.avg_cost_cents)}</td>
-        <td class="num">${money(r.pnl_total_dollars)}</td>
-        <td class="num">${money(r.pnl_today_dollars)}</td>
+        <td class="num ${pnlCls(r.pnl_total_dollars)}">${money(r.pnl_total_dollars)}</td>
+        <td class="num ${pnlCls(r.pnl_today_dollars)}">${money(r.pnl_today_dollars)}</td>
         <td class="num">${ESTIMATES[k]!=null ? "~$"+ESTIMATES[k]+"/day" : "-"}</td></tr>`;
     }).join("");
     document.getElementById("sumBody").innerHTML = rows;
@@ -238,7 +261,7 @@
       return `<div class="card">
         <h4 class="${nameClass(k)}">${esc(r.label || fb.label)}</h4>
         <p class="sub">${esc(r.description || fb.description)}</p>
-        <div class="rec">Record <b>${r.wins||0}-${r.losses||0}</b> · win rate <b>${pct(r.win_rate_pct)}</b> · avg cost <b>${cents(r.avg_cost_cents)}</b><br>Total P&amp;L <b>${money(r.pnl_total_dollars)}</b> · today <b>${money(r.pnl_today_dollars)}</b>${ESTIMATES[k]!=null ? `<br>Expected <b>~$${ESTIMATES[k]}/day</b> (posted Dec 3, 2026, never revised)` : ""}</div>
+        <div class="rec">Record <b>${r.wins||0}-${r.losses||0}</b> · win rate <b>${pct(r.win_rate_pct)}</b> · avg cost <b>${cents(r.avg_cost_cents)}</b><br>Total P&amp;L <b class="${pnlCls(r.pnl_total_dollars)}">${money(r.pnl_total_dollars)}</b> · today <b class="${pnlCls(r.pnl_today_dollars)}">${money(r.pnl_today_dollars)}</b>${ESTIMATES[k]!=null ? `<br>Expected <b>~$${ESTIMATES[k]}/day</b> (posted Dec 3, 2026, never revised)` : ""}</div>
         ${list}
       </div>`;
     }).join("");
