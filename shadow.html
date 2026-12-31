@@ -1,5 +1,4 @@
 <!doctype html>
-<!-- superclaude unleashed deploy refresh -->
 <html lang="en">
 <head>
 <meta charset="utf-8" />
@@ -76,7 +75,8 @@
   .ef-name{color:#00e5ff;text-shadow:0 0 8px rgba(0,229,255,.6)}
   .sc-name{color:#d633ff;text-shadow:0 0 8px rgba(214,51,255,.6)}
   .unleashed-name{color:#ff7b00;font-weight:900;letter-spacing:.03em;text-shadow:0 0 10px rgba(255,123,0,.7)}
-  @media (prefers-color-scheme: light){.yellow-name{color:#9a7600}.ef-name{color:#007a99}.sc-name{color:#8e24aa}.unleashed-name{color:#e65100}}
+  .unleashed2-name{color:#ff2e88;font-weight:900;letter-spacing:.03em;text-shadow:0 0 10px rgba(255,46,136,.7)}
+  @media (prefers-color-scheme: light){.yellow-name{color:#9a7600}.ef-name{color:#007a99}.sc-name{color:#8e24aa}.unleashed-name{color:#e65100}.unleashed2-name{color:#c2185b}}
 </style>
 </head>
 <body>
@@ -106,12 +106,13 @@
 
 <script>
   const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
-  const ORDER = ["superclaude","superclaude_full","superclaude_alt","superclaude_unleashed","superclaude_live","superclaude_flat35","superclaude_table","superclaude_base","superclaude_fast","superclaude_ef","superclaude_prog","superclaude_noflag","stream","pattern_coil","pattern_triangles","pattern_double","pattern_flag","pattern_trend","pattern_all","pattern_boost15","pattern_boost2","pattern_boost_all","ef_trim_all","ef_trim_nobtc","ef_skip_all","prog_literal","prog_settled","prog_gentle","prog_tiered","prog_twofactor","neon_kelly","neon_breakers","neon_live_exit","neon_best_window","neon_staged","pf5_late_clean","slowscan100","slowscan300","live_current","thermostat","original","optimized","optimized2","optimized3","prob70","edge8","pm50","whisker78","window","doge","guardkalshi","secondlook_dip5","secondlook_dip5g","secondlook_low60"];
+  const ORDER = ["superclaude","superclaude_full","superclaude_alt","superclaude_unleashed","superclaude_unleashed2","superclaude_live","superclaude_flat35","superclaude_table","superclaude_base","superclaude_fast","superclaude_ef","superclaude_prog","superclaude_noflag","stream","pattern_coil","pattern_triangles","pattern_double","pattern_flag","pattern_trend","pattern_all","pattern_boost15","pattern_boost2","pattern_boost_all","ef_trim_all","ef_trim_nobtc","ef_skip_all","prog_literal","prog_settled","prog_gentle","prog_tiered","prog_twofactor","neon_kelly","neon_breakers","neon_live_exit","neon_best_window","neon_staged","pf5_late_clean","slowscan100","slowscan300","live_current","thermostat","original","optimized","optimized2","optimized3","prob70","edge8","pm50","whisker78","window","doge","guardkalshi","secondlook_dip5","secondlook_dip5g","secondlook_low60"];
   const FALLBACK = {
     superclaude:{label:"SuperClaude (meta-selector)",description:"SuperClaude: a meta-selector over the current-era sizing variants. On every live trade it picks, per context (coin x step group, step group, coin, time of day), the variant with the best recent net per $1 and books that variant's stake at the trade's actual step. Switching never resets the step. Per-trade cap $150. Paper only. Added Dec 29, 2026"},
     superclaude_full:{label:"SuperClaude (full-system)",description:"SuperClaude full-system book: every shadow system keeps its own ladder state, advanced on all of its calls whether followed or not, so a switch picks a system up at its own current step. Each window this book follows the best-ranked eligible system that actually fired, with followed calls booked at most $150 of stake. Paper only. Added Dec 29, 2026"},
     superclaude_alt:{label:"SuperClaude Alt",description:"SuperClaude Alt: the dynamic version of SuperClaude. Instead of picking one sizing variant per trade, Alt computes a continuous stake: each variant is weighted by the positive part of its shrunk net per $1 in the trade's context (coin, step group, time of day), with a small floor weight on Live, and Alt stakes the weighted average of the variants' stakes, clamped to $5 to $150 and rounded to the nearest $5. Paper only. Added Dec 29, 2026"},
     superclaude_unleashed:{label:"SuperClaude Unleashed",description:"SuperClaude Unleashed: the free version (Thomas, Dec 30, 2026). On every live trade it decides whether to play at all and how much: it may skip the trade entirely ($0) or stake $5 to $250 in $5 steps (the $250 cap is Unleashed alone). It estimates expected net per $1 from scored contexts keyed on coin and ask-price bucket, reads a regime state (streak, recent net per $1, chop measure) from prior settled trades only, raises its bet bar in chop or on a losing streak, eases it in a clean trend, and scales stakes by regime and by how much history backs the estimate. Paper only. Added Dec 30, 2026"},
+    superclaude_unleashed2:{label:"SuperClaude Unleashed2",description:"SuperClaude Unleashed2: the anatomy model (Thomas, Dec 30, 2026). It studies the anatomy of winning and losing picks (coin, side, price bucket, headline, minutes left, whisker, position group, time of day, news, regime) and backward-engineers what separates them, betting only when a pick’s traits have historically looked like winners, up to $250, skipping the rest. Paper only. Added Dec 30, 2026"},
     superclaude_live:{label:"SuperClaude arm: Live (Claude8.1.2 as run)",description:"One of SuperClaude's variants, scored standalone on the same live trades. Paper only. Added Dec 29, 2026"},
     superclaude_flat35:{label:"SuperClaude arm: Pure Flat $35",description:"One of SuperClaude's variants, scored standalone on the same live trades. Paper only. Added Dec 29, 2026"},
     superclaude_table:{label:"SuperClaude arm: Two-Factor Table (Claude7)",description:"One of SuperClaude's variants, scored standalone on the same live trades. Paper only. Added Dec 29, 2026"},
@@ -186,7 +187,7 @@
       const desc = r.description || fb.description;
       const trades = r.trades||0, w = r.wins||0, l = r.losses||0;
       return `<tr class="${k==="real"?"real":""}">
-        <td><b class="${k==="superclaude_unleashed"?"unleashed-name":(k.startsWith("superclaude")?"sc-name":(k.startsWith("prog_")?"red-name":((k.startsWith("ef_")||k.startsWith("pattern_"))?"ef-name":(k.startsWith("neon_")?"neon-name":((k==="live_current"||k==="thermostat")?"yellow-name":"")))))}">${esc(label)}</b></td>
+        <td><b class="${k==="superclaude_unleashed2"?"unleashed2-name":(k==="superclaude_unleashed"?"unleashed-name":(k.startsWith("superclaude")?"sc-name":(k.startsWith("prog_")?"red-name":((k.startsWith("ef_")||k.startsWith("pattern_"))?"ef-name":(k.startsWith("neon_")?"neon-name":((k==="live_current"||k==="thermostat")?"yellow-name":""))))))}">${esc(label)}</b></td>
         <td class="chg">${esc(desc)}</td>
         <td class="num">${trades}</td>
         <td class="num">${w}-${l}${r.pending?` · ${r.pending} open`:''}</td>
@@ -216,7 +217,7 @@
         </div>`;
       }).join("") : `<div class="empty">No shadow trades yet</div>`;
       return `<div class="card">
-        <h4 class="${k==="superclaude_unleashed"?"unleashed-name":(k.startsWith("superclaude")?"sc-name":(k.startsWith("prog_")?"red-name":((k.startsWith("ef_")||k.startsWith("pattern_"))?"ef-name":(k.startsWith("neon_")?"neon-name":((k==="live_current"||k==="thermostat")?"yellow-name":"")))))}">${esc(r.label || fb.label)}</h4>
+        <h4 class="${k==="superclaude_unleashed2"?"unleashed2-name":(k==="superclaude_unleashed"?"unleashed-name":(k.startsWith("superclaude")?"sc-name":(k.startsWith("prog_")?"red-name":((k.startsWith("ef_")||k.startsWith("pattern_"))?"ef-name":(k.startsWith("neon_")?"neon-name":((k==="live_current"||k==="thermostat")?"yellow-name":""))))))}">${esc(r.label || fb.label)}</h4>
         <p class="sub">${esc(r.description || fb.description)}</p>
         <div class="rec">Record <b>${r.wins||0}-${r.losses||0}</b> · win rate <b>${pct(r.win_rate_pct)}</b> · avg cost <b>${cents(r.avg_cost_cents)}</b><br>Total P&amp;L <b>${money(r.pnl_total_dollars)}</b> · today <b>${money(r.pnl_today_dollars)}</b>${ESTIMATES[k]!=null ? `<br>Expected <b>~$${ESTIMATES[k]}/day</b> (posted Dec 3, 2026, never revised)` : ""}</div>
         ${list}
